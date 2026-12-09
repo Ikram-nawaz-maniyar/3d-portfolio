@@ -21,44 +21,73 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+    }
+    .glass {
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    @keyframes pulseGlow {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .live-dot {
+      animation: pulseGlow 1.8s infinite ease-in-out;
+    }
     html.dark #station-panel {
-  background: rgba(11, 17, 32, 0.96) !important;
-  color: #f1f5f9 !important;
-  border-color: rgba(34, 211, 238, 0.35) !important;
-}
-html.dark #station-panel label,
-html.dark #station-panel h2,
-html.dark #station-panel h3 {
-  color: #e2e8f0 !important;
-}
-html.dark #station-panel input,
-html.dark #station-panel select,
-html.dark #station-panel textarea {
-  background: #1e293b !important;
-  color: #ffffff !important;
-  border-color: #334155 !important;
-}
+      background: rgba(11, 17, 32, 0.96) !important;
+      color: #f1f5f9 !important;
+      border-color: rgba(34, 211, 238, 0.35) !important;
+    }
+    html.dark #station-panel label,
+    html.dark #station-panel h2,
+    html.dark #station-panel h3 {
+      color: #e2e8f0 !important;
+    }
+    html.dark #station-panel input,
+    html.dark #station-panel select,
+    html.dark #station-panel textarea {
+      background: #1e293b !important;
+      color: #ffffff !important;
+      border-color: #334155 !important;
+    }
 
-/* Clean High-Contrast Light Mode */
-html:not(.dark) #station-panel {
-  background: rgba(255, 255, 255, 0.97) !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
-}
-html:not(.dark) #station-panel label,
-html:not(.dark) #station-panel h2,
-html:not(.dark) #station-panel h3,
-html:not(.dark) #station-panel p,
-html:not(.dark) #station-panel span {
-  color: #1e293b !important;
-}
-html:not(.dark) #station-panel input,
-html:not(.dark) #station-panel select,
-html:not(.dark) #station-panel textarea {
-  background: #f8fafc !important;
-  color: #0f172a !important;
-  border-color: #94a3b8 !important;
-}
+    /* Clean High-Contrast Light Mode */
+    html:not(.dark) #station-panel {
+      background: rgba(255, 255, 255, 0.97) !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
+    }
+    html:not(.dark) #station-panel label,
+    html:not(.dark) #station-panel h2,
+    html:not(.dark) #station-panel h3,
+    html:not(.dark) #station-panel p,
+    html:not(.dark) #station-panel span {
+      color: #1e293b !important;
+    }
+    html:not(.dark) #station-panel input,
+    html:not(.dark) #station-panel select,
+    html:not(.dark) #station-panel textarea {
+      background: #f8fafc !important;
+      color: #0f172a !important;
+      border-color: #94a3b8 !important;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #resume-print-sheet, #resume-print-sheet * { visibility: visible; }
+      #resume-print-sheet { position: fixed; inset: 0; overflow: visible; background: #fff !important; color: #000 !important; }
+      .no-print { display: none !important; }
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-900 dark:bg-[#040711] dark:text-slate-100 transition-colors duration-300 select-none">
@@ -85,7 +114,6 @@ html:not(.dark) #station-panel textarea {
         <button onclick="copyText('maniyarikram128@gmail.com', 'Email copied!')" class="px-2.5 py-1 rounded-lg bg-slate-200/80 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 font-mono transition">
           maniyarikram128@gmail.com
         </button>
-        </button>
         <a href="https://www.linkedin.com/in/ManiyarIkram" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">
           LinkedIn ↗
         </a>
@@ -97,8 +125,16 @@ html:not(.dark) #station-panel textarea {
 
     <!-- Interactive Control Cluster -->
     <div class="pointer-events-auto flex flex-wrap items-center gap-2">
+      <!-- Vehicle Switcher: Car vs Sport Bike -->
+      <button id="vehicle-mode-btn" onclick="toggleVehicleType()" class="glass px-3 py-2 rounded-xl text-xs font-extrabold bg-cyan-500/20 hover:bg-cyan-500/30 text-teal-800 dark:text-cyan-300 border border-cyan-500/40 shadow-lg transition">
+        🏎️ Ride: Cyber Car
+      </button>
+      <!-- Engine Audio Toggle -->
+      <button id="sound-mode-btn" onclick="toggleEngineSound()" class="glass px-3 py-2 rounded-xl text-xs font-bold bg-white/85 hover:bg-white dark:bg-slate-900/85 dark:hover:bg-slate-800 border border-slate-200 dark:border-emerald-500/40 text-emerald-700 dark:text-emerald-300 shadow-lg transition">
+        🔊 Sound: ON
+      </button>
       <button id="cam-mode-btn" onclick="toggleCameraMode()" class="glass px-3 py-2 rounded-xl text-xs font-bold bg-white/85 hover:bg-white dark:bg-slate-900/85 dark:hover:bg-slate-800 border border-slate-200 dark:border-cyan-500/30 shadow-lg transition">
-        🎥 Cam: Rover Chase
+        🎥 Cam: Chase
       </button>
       <button onclick="toggleTerminal()" class="glass px-3 py-2 rounded-xl text-xs font-mono font-bold bg-slate-900 text-cyan-300 hover:bg-slate-800 border border-cyan-500/40 shadow-lg transition">
         &gt;_ CLI (Ctrl+K)
@@ -117,29 +153,29 @@ html:not(.dark) #station-panel textarea {
 
   <!-- Live Radar Mini-Map & Telemetry HUD (Bottom Left) -->
   <aside class="fixed bottom-20 left-3 md:left-5 z-20 hidden sm:flex flex-col gap-2 pointer-events-auto">
-    <div class="glass bg-white/85 dark:bg-slate-900/85 border border-slate-200 dark:border-cyan-500/30 rounded-2xl p-2.5 shadow-xl w-44">
+    <div class="glass bg-white/85 dark:bg-slate-900/85 border border-slate-200 dark:border-cyan-500/30 rounded-2xl p-2.5 shadow-xl w-48">
       <div class="flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-cyan-400 mb-1">
         <span>TERRAIN RADAR</span>
         <span id="rover-coords">X:0 Z:0</span>
       </div>
-      <canvas id="radar-canvas" width="156" height="110" class="rounded-lg bg-slate-950/90 border border-cyan-500/20 w-full cursor-pointer" title="Click anywhere on radar to autopilot rover"></canvas>
+      <canvas id="radar-canvas" width="156" height="110" class="rounded-lg bg-slate-950/90 border border-cyan-500/20 w-full cursor-pointer" title="Click anywhere on radar to autopilot"></canvas>
       <div class="mt-1.5 text-[10px] text-slate-600 dark:text-slate-400 leading-tight">
-        <strong>WASD / Arrows:</strong> Drive Rover<br/>
-        <strong>Click Radar / Beacons:</strong> Autopilot
+        <strong>WASD / Arrows:</strong> Drive / Lean<br/>
+        <strong>V:</strong> Switch Car / Bike &bull; <strong>M:</strong> Mute
       </div>
     </div>
   </aside>
 
-  <!-- On-Screen Touch / Mouse D-Pad (Bottom Right when panel closed, or Mobile) -->
+  <!-- On-Screen Touch / Mouse D-Pad (Mobile) -->
   <div id="dpad-controls" class="fixed bottom-20 right-4 z-20 sm:hidden grid grid-cols-3 gap-1 w-28 h-28 pointer-events-auto">
     <div></div>
-    <button onpointerdown="keys.w=true" onpointerup="keys.w=false" onpointerleave="keys.w=false" class="glass bg-slate-900/80 text-cyan-300 rounded-xl border border-cyan-500/30 font-bold active:bg-cyan-500 active:text-slate-950">▲</button>
+    <button onpointerdown="unlockAudio(); keys.w=true" onpointerup="keys.w=false" onpointerleave="keys.w=false" class="glass bg-slate-900/80 text-cyan-300 rounded-xl border border-cyan-500/30 font-bold active:bg-cyan-500 active:text-slate-950">▲</button>
     <div></div>
-    <button onpointerdown="keys.a=true" onpointerup="keys.a=false" onpointerleave="keys.a=false" class="glass bg-slate-900/80 text-cyan-300 rounded-xl border border-cyan-500/30 font-bold active:bg-cyan-500 active:text-slate-950">◀</button>
+    <button onpointerdown="unlockAudio(); keys.a=true" onpointerup="keys.a=false" onpointerleave="keys.a=false" class="glass bg-slate-900/80 text-cyan-300 rounded-xl border border-cyan-500/30 font-bold active:bg-cyan-500 active:text-slate-950">◀</button>
     <button onclick="triggerPulseWave()" class="glass bg-indigo-600/90 text-white rounded-xl text-[10px] font-bold">PULSE</button>
-    <button onpointerdown="keys.d=true" onpointerup="keys.d=false" onpointerleave="keys.d=false" class="glass bg-slate-900/80 text-cyan-300 rounded-xl border border-cyan-500/30 font-bold active:bg-cyan-500 active:text-slate-950">▶</button>
+    <button onpointerdown="unlockAudio(); keys.d=true" onpointerup="keys.d=false" onpointerleave="keys.d=false" class="glass bg-slate-900/80 text-cyan-300 rounded-xl border border-cyan-500/30 font-bold active:bg-cyan-500 active:text-slate-950">▶</button>
     <div></div>
-    <button onpointerdown="keys.s=true" onpointerup="keys.s=false" onpointerleave="keys.s=false" class="glass bg-slate-900/80 text-cyan-300 rounded-xl border border-cyan-500/30 font-bold active:bg-cyan-500 active:text-slate-950">▼</button>
+    <button onpointerdown="unlockAudio(); keys.s=true" onpointerup="keys.s=false" onpointerleave="keys.s=false" class="glass bg-slate-900/80 text-cyan-300 rounded-xl border border-cyan-500/30 font-bold active:bg-cyan-500 active:text-slate-950">▼</button>
     <div></div>
   </div>
 
@@ -201,11 +237,11 @@ html:not(.dark) #station-panel textarea {
       </div>
       <div id="cli-output" class="p-4 h-64 overflow-y-auto space-y-1.5 text-slate-300 select-text">
         <div class="text-cyan-400">Welcome to Maniyar Ikram Nawaz's Interactive Data &amp; Release Shell.</div>
-        <div>Type <span class="text-amber-300">help</span> to see available commands (e.g., <span class="text-emerald-400">projects</span>, <span class="text-emerald-400">etl</span>, <span class="text-emerald-400">certs</span>, <span class="text-emerald-400">skills</span>, <span class="text-emerald-400">checkin</span>).</div>
+        <div>Type <span class="text-amber-300">help</span> to see commands (e.g., <span class="text-emerald-400">car</span>, <span class="text-emerald-400">bike</span>, <span class="text-emerald-400">sound</span>, <span class="text-emerald-400">projects</span>, <span class="text-emerald-400">etl</span>, <span class="text-emerald-400">checkin</span>).</div>
       </div>
       <form onsubmit="handleCliCommand(event)" class="flex items-center border-t border-slate-800 px-3 py-2 bg-slate-900/90">
         <span class="text-emerald-400 mr-2 font-bold">&gt;</span>
-        <input id="cli-input" type="text" autocomplete="off" placeholder="Enter command (help, projects, etl, certs, checkin)..." class="w-full bg-transparent focus:outline-none text-cyan-200" />
+        <input id="cli-input" type="text" autocomplete="off" placeholder="Enter command (help, car, bike, sound, projects, etl, checkin)..." class="w-full bg-transparent focus:outline-none text-cyan-200" />
       </form>
     </div>
   </div>
@@ -307,17 +343,224 @@ html:not(.dark) #station-panel textarea {
 
   <script>
     // =========================================================================
-    // 1. SUPABASE CONFIGURATION (PASTE YOUR TWO KEYS FROM SUPABASE SETTINGS -> API)
+    // 1. SUPABASE CONFIGURATION
     // =========================================================================
-
-    
     const CONFIG = {
       SUPABASE_URL: "https://fnnvhfhzimiemwbmejww.supabase.co",
       SUPABASE_ANON_KEY: "sb_publishable_-pFStTWkwkthun6aYkn36A_mzMlq3A-"
     };
 
     // =========================================================================
-    // 2. INTERACTIVE DATA CLEANING & SQL SIMULATION DATASETS
+    // 2. REALISTIC WEB AUDIO ACOUSTIC ENGINE + STATION ARRIVAL CHIMES
+    // =========================================================================
+    let audioCtx = null;
+    let soundEnabled = true;
+    let vehicleType = "car"; // "car" or "bike"
+    let osc1 = null, osc2 = null, subOsc = null, engineFilter = null, mufflerGain = null, masterGain = null;
+    let currentRpmRatio = 0;
+    let lastBikeGear = 1;
+
+    function initEngineAudio() {
+      if (audioCtx) return;
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+
+      audioCtx = new AudioContextClass();
+
+      osc1 = audioCtx.createOscillator();
+      osc2 = audioCtx.createOscillator();
+      subOsc = audioCtx.createOscillator();
+      engineFilter = audioCtx.createBiquadFilter();
+      mufflerGain = audioCtx.createGain();
+      masterGain = audioCtx.createGain();
+
+      osc1.type = "sawtooth";
+      osc2.type = "triangle";
+      subOsc.type = "sine";
+
+      osc1.frequency.value = 52;
+      osc2.frequency.value = 104;
+      subOsc.frequency.value = 26;
+
+      // Resonant exhaust muffler filter (removes harsh digital buzz)
+      engineFilter.type = "lowpass";
+      engineFilter.frequency.value = 220;
+      engineFilter.Q.value = 2.4;
+
+      mufflerGain.gain.value = 0.85;
+      masterGain.gain.value = 0.0001;
+
+      osc1.connect(engineFilter);
+      osc2.connect(engineFilter);
+      subOsc.connect(engineFilter);
+      engineFilter.connect(mufflerGain);
+      mufflerGain.connect(masterGain);
+      masterGain.connect(audioCtx.destination);
+
+      osc1.start();
+      osc2.start();
+      subOsc.start();
+    }
+
+    function unlockAudio() {
+      if (!soundEnabled) return;
+      if (!audioCtx) initEngineAudio();
+      if (audioCtx && audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+    }
+
+    function toggleEngineSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("sound-mode-btn");
+      if (soundEnabled) {
+        unlockAudio();
+        btn.textContent = "🔊 Sound: ON";
+        showToast("Engine & station audio enabled");
+      } else {
+        btn.textContent = "🔇 Sound: OFF";
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.06);
+        }
+        showToast("Audio muted");
+      }
+    }
+
+    // Crisp harmonic chime when arriving at any 3D station
+    function playStationArrivalSound() {
+      if (!soundEnabled) return;
+      unlockAudio();
+      if (!audioCtx || audioCtx.state !== "running") return;
+
+      const now = audioCtx.currentTime;
+      const notes = [587.33, 880.0]; // D5 -> A5 telemetry ping
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+
+        gain.gain.setValueAtTime(0.0001, now + idx * 0.09);
+        gain.gain.linearRampToValueAtTime(0.075, now + idx * 0.09 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.09 + 0.36);
+
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.09);
+        osc.stop(now + idx * 0.09 + 0.38);
+      });
+    }
+
+    // Realistic throttle blip (deep V8 rumble for car, warm Akrapovic-style rev for bike)
+    function playHornOrRevBlip() {
+      if (!soundEnabled) return;
+      unlockAudio();
+      if (!audioCtx || audioCtx.state !== "running") return;
+
+      const now = audioCtx.currentTime;
+      const blipOsc = audioCtx.createOscillator();
+      const blipSub = audioCtx.createOscillator();
+      const blipFilter = audioCtx.createBiquadFilter();
+      const blipGain = audioCtx.createGain();
+
+      blipFilter.type = "lowpass";
+      blipFilter.Q.value = 2.2;
+
+      if (vehicleType === "bike") {
+        blipOsc.type = "triangle";
+        blipSub.type = "sine";
+        blipFilter.frequency.setValueAtTime(340, now);
+        blipFilter.frequency.exponentialRampToValueAtTime(720, now + 0.14);
+        blipFilter.frequency.exponentialRampToValueAtTime(260, now + 0.38);
+
+        blipOsc.frequency.setValueAtTime(115, now);
+        blipOsc.frequency.exponentialRampToValueAtTime(245, now + 0.14);
+        blipOsc.frequency.exponentialRampToValueAtTime(98, now + 0.38);
+
+        blipSub.frequency.setValueAtTime(57.5, now);
+        blipSub.frequency.exponentialRampToValueAtTime(122.5, now + 0.14);
+        blipSub.frequency.exponentialRampToValueAtTime(49, now + 0.38);
+      } else {
+        blipOsc.type = "sawtooth";
+        blipSub.type = "sine";
+        blipFilter.frequency.setValueAtTime(220, now);
+        blipFilter.frequency.exponentialRampToValueAtTime(480, now + 0.16);
+        blipFilter.frequency.exponentialRampToValueAtTime(180, now + 0.38);
+
+        blipOsc.frequency.setValueAtTime(72, now);
+        blipOsc.frequency.exponentialRampToValueAtTime(155, now + 0.16);
+        blipOsc.frequency.exponentialRampToValueAtTime(65, now + 0.38);
+
+        blipSub.frequency.setValueAtTime(36, now);
+        blipSub.frequency.exponentialRampToValueAtTime(77.5, now + 0.16);
+        blipSub.frequency.exponentialRampToValueAtTime(32.5, now + 0.38);
+      }
+
+      blipGain.gain.setValueAtTime(0.065, now);
+      blipGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+
+      blipOsc.connect(blipFilter);
+      blipSub.connect(blipFilter);
+      blipFilter.connect(blipGain);
+      blipGain.connect(audioCtx.destination);
+
+      blipOsc.start(now);
+      blipSub.start(now);
+      blipOsc.stop(now + 0.42);
+      blipSub.stop(now + 0.42);
+    }
+
+    function updateEngineAudio(speedNormalized, isAccelerating) {
+      if (!audioCtx || !soundEnabled || audioCtx.state !== "running") return;
+
+      const targetRpm = Math.min(1, speedNormalized * 0.78 + (isAccelerating ? 0.26 : 0));
+      currentRpmRatio += (targetRpm - currentRpmRatio) * 0.11;
+
+      const now = audioCtx.currentTime;
+
+      if (vehicleType === "car") {
+        // Deep V8 Cyber Car growl
+        osc1.type = "sawtooth";
+        osc2.type = "triangle";
+        const baseFreq = 44 + currentRpmRatio * 108;
+        osc1.frequency.setTargetAtTime(baseFreq, now, 0.05);
+        osc2.frequency.setTargetAtTime(baseFreq * 1.5, now, 0.05);
+        subOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.05);
+        engineFilter.frequency.setTargetAtTime(180 + currentRpmRatio * 520, now, 0.06);
+        masterGain.gain.setTargetAtTime(0.022 + currentRpmRatio * 0.052, now, 0.06);
+      } else {
+        // Realistic Multi-Gear Sport Bike Exhaust (warm inline-4 with 4 gear shifts)
+        osc1.type = "triangle";
+        osc2.type = "sawtooth";
+
+        // Simulate 4-speed gearbox RPM curve
+        const gear = Math.min(4, Math.floor(speedNormalized * 3.99) + 1);
+        const gearMin = (gear - 1) * 0.25;
+        const gearProgress = Math.min(1, Math.max(0, (speedNormalized - gearMin) / 0.25));
+        const effectiveRpm = isAccelerating
+          ? Math.min(1, gearProgress * 0.78 + 0.22)
+          : speedNormalized * 0.65;
+
+        // Subtle exhaust pop on gear shift
+        if (gear !== lastBikeGear && isAccelerating) {
+          lastBikeGear = gear;
+          mufflerGain.gain.setValueAtTime(0.35, now);
+          mufflerGain.gain.linearRampToValueAtTime(0.85, now + 0.09);
+        } else if (!isAccelerating) {
+          lastBikeGear = gear;
+        }
+
+        const baseFreq = 64 + effectiveRpm * 135; // Warm 64Hz idle -> 199Hz redline
+        osc1.frequency.setTargetAtTime(baseFreq, now, 0.045);
+        osc2.frequency.setTargetAtTime(baseFreq * 2.0, now, 0.045); // Natural octave exhaust pulse
+        subOsc.frequency.setTargetAtTime(baseFreq * 0.5, now, 0.045); // Deep muffler thump
+        engineFilter.frequency.setTargetAtTime(230 + effectiveRpm * 620, now, 0.05);
+        masterGain.gain.setTargetAtTime(0.024 + effectiveRpm * 0.052, now, 0.05);
+      }
+    }
+
+    // =========================================================================
+    // 3. INTERACTIVE DATA CLEANING & SQL SIMULATION DATASETS
     // =========================================================================
     const ETL_SIMULATIONS = {
       banking: {
@@ -402,7 +645,7 @@ ORDER BY total_fleet DESC;`,
     };
 
     // =========================================================================
-    // 3. STATION CONTENT DEFINITIONS
+    // 4. STATION CONTENT DEFINITIONS
     // =========================================================================
     let activeSkillFilter = null;
 
@@ -713,7 +956,7 @@ ORDER BY total_fleet DESC;`,
     }
 
     // =========================================================================
-    // 4. SUPABASE ANALYTICS & CHECK-IN LOGIC
+    // 5. SUPABASE ANALYTICS & CHECK-IN LOGIC
     // =========================================================================
     let supabaseClient = null;
     if (CONFIG.SUPABASE_URL && !CONFIG.SUPABASE_URL.includes("YOUR_SUPABASE") && window.supabase) {
@@ -795,7 +1038,7 @@ ORDER BY total_fleet DESC;`,
     }
 
     // =========================================================================
-    // 5. UI ACTIONS, ETL SIMULATOR & CLI SHELL
+    // 6. UI ACTIONS, ETL SIMULATOR & CLI SHELL
     // =========================================================================
     function showToast(msg) {
       const t = document.getElementById("toast");
@@ -859,14 +1102,6 @@ ORDER BY total_fleet DESC;`,
         setTimeout(() => document.getElementById("cli-input").focus(), 50);
       }
     }
-    window.addEventListener("keydown", e => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        toggleTerminal();
-      } else if (e.key === "Escape") {
-        document.getElementById("cli-modal").classList.add("hidden");
-      }
-    });
 
     function handleCliCommand(e) {
       e.preventDefault();
@@ -878,9 +1113,18 @@ ORDER BY total_fleet DESC;`,
       out.innerHTML += `<div class="text-emerald-400">&gt; ${raw}</div>`;
 
       if (cmd === "help") {
-        out.innerHTML += `<div>Commands: <span class="text-cyan-300">overview</span>, <span class="text-cyan-300">skills</span>, <span class="text-cyan-300">projects</span>, <span class="text-cyan-300">etl</span>, <span class="text-cyan-300">certs</span>, <span class="text-cyan-300">checkin</span>, <span class="text-cyan-300">resume</span>, <span class="text-cyan-300">pulse</span>, <span class="text-cyan-300">clear</span></div>`;
+        out.innerHTML += `<div>Commands: <span class="text-cyan-300">car</span>, <span class="text-cyan-300">bike</span>, <span class="text-cyan-300">sound</span>, <span class="text-cyan-300">overview</span>, <span class="text-cyan-300">skills</span>, <span class="text-cyan-300">projects</span>, <span class="text-cyan-300">etl</span>, <span class="text-cyan-300">certs</span>, <span class="text-cyan-300">checkin</span>, <span class="text-cyan-300">resume</span>, <span class="text-cyan-300">pulse</span>, <span class="text-cyan-300">clear</span></div>`;
       } else if (cmd === "clear") {
         out.innerHTML = "";
+      } else if (cmd === "car") {
+        setVehicleType("car");
+        out.innerHTML += `<div class="text-cyan-300">🏎️ Switched ride to Cyber Car (V8 Audio Profile).</div>`;
+      } else if (cmd === "bike") {
+        setVehicleType("bike");
+        out.innerHTML += `<div class="text-cyan-300">🏍️ Switched ride to Sport Bike (Multi-Gear Exhaust Profile).</div>`;
+      } else if (cmd === "sound") {
+        toggleEngineSound();
+        out.innerHTML += `<div class="text-cyan-300">🔊 Audio toggled (${soundEnabled ? "ON" : "OFF"}).</div>`;
       } else if (["overview", "skills", "projects", "etl", "certs", "checkin"].includes(cmd)) {
         navigateToStation(cmd);
         toggleTerminal();
@@ -898,15 +1142,20 @@ ORDER BY total_fleet DESC;`,
     }
 
     // =========================================================================
-    // 6. THREE.JS PILOTABLE ROVER + 3D DATA TERRAIN + RADAR MINI-MAP
+    // 7. THREE.JS WORLD: CAR/BIKE + ANIMATED STATIONS + SHOOTING STARS
     // =========================================================================
     let isDark = true;
-    let cameraMode = "chase"; // "chase" or "orbit"
-    let scene, camera, renderer, controls, terrainMesh, pointsMesh, roverGroup, raycaster, mouse;
+    let cameraMode = "chase";
+    let scene, camera, renderer, controls, terrainMesh, pointsMesh, vehicleContainer, raycaster, mouse;
+    let carMeshGroup, bikeMeshGroup, starfieldPoints;
+    let carWheels = [], bikeWheels = [];
     const beaconMeshes = [];
+    const shootingStars = [];
     const keys = { w: false, a: false, s: false, d: false };
     let roverPos = new THREE.Vector3(-8, 1.2, 8);
     let roverHeading = Math.PI * 0.75;
+    let currentSpeed = 0;
+    let currentLeanAngle = 0;
     let autopilotTarget = null;
     let activeStationKey = "overview";
     let pulseTime = -10;
@@ -920,6 +1169,234 @@ ORDER BY total_fleet DESC;`,
       { key: "certs",    label: "05. Certificates",     pos: new THREE.Vector3(12, 1.5, -6),  color: "#10b981", hex: 0x10b981 },
       { key: "checkin",  label: "06. Visitor Check-In", pos: new THREE.Vector3(13, 1.5, 6),   color: "#ec4899", hex: 0xec4899 }
     ];
+
+    function buildCarMesh() {
+      const car = new THREE.Group();
+      carWheels = [];
+
+      const bodyMat = new THREE.MeshStandardMaterial({
+        color: 0x0ea5e9,
+        emissive: 0x0369a1,
+        emissiveIntensity: 0.45,
+        metalness: 0.75,
+        roughness: 0.2
+      });
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(1.25, 0.36, 2.15), bodyMat);
+      chassis.position.y = 0.26;
+      car.add(chassis);
+
+      const cabinMat = new THREE.MeshStandardMaterial({
+        color: 0x00f5d4,
+        emissive: 0x00f5d4,
+        emissiveIntensity: 0.65,
+        metalness: 0.3,
+        roughness: 0.1
+      });
+      const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.3, 1.05), cabinMat);
+      cabin.position.set(0, 0.56, -0.1);
+      car.add(cabin);
+
+      const spoiler = new THREE.Mesh(new THREE.BoxGeometry(1.22, 0.08, 0.24), bodyMat);
+      spoiler.position.set(0, 0.62, -0.95);
+      car.add(spoiler);
+
+      const headMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+      const tailMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
+      [-0.4, 0.4].forEach(xOff => {
+        const hl = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.06), headMat);
+        hl.position.set(xOff, 0.28, 1.08);
+        car.add(hl);
+
+        const tl = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.1, 0.06), tailMat);
+        tl.position.set(xOff, 0.3, -1.08);
+        car.add(tl);
+      });
+
+      const wheelGeo = new THREE.CylinderGeometry(0.26, 0.26, 0.2, 16);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.6, metalness: 0.4 });
+      [
+        [-0.68, 0.22, 0.68],
+        [0.68, 0.22, 0.68],
+        [-0.68, 0.22, -0.68],
+        [0.68, 0.22, -0.68]
+      ].forEach(([wx, wy, wz]) => {
+        const w = new THREE.Mesh(wheelGeo, wheelMat);
+        w.position.set(wx, wy, wz);
+        car.add(w);
+        carWheels.push(w);
+      });
+
+      return car;
+    }
+
+    function buildBikeMesh() {
+      const bike = new THREE.Group();
+      bikeWheels = [];
+
+      const fairingMat = new THREE.MeshStandardMaterial({
+        color: 0xf43f5e,
+        emissive: 0xbe123c,
+        emissiveIntensity: 0.55,
+        metalness: 0.75,
+        roughness: 0.2
+      });
+      const darkMetalMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        metalness: 0.8,
+        roughness: 0.25
+      });
+      const visorMat = new THREE.MeshStandardMaterial({
+        color: 0x00f5d4,
+        emissive: 0x00f5d4,
+        emissiveIntensity: 0.8
+      });
+
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.36, 1.25), fairingMat);
+      body.position.set(0, 0.52, 0.05);
+      bike.add(body);
+
+      const nose = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.48), fairingMat);
+      nose.position.set(0, 0.64, 0.65);
+      nose.rotation.x = 0.25;
+      bike.add(nose);
+
+      const windscreen = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 0.28), visorMat);
+      windscreen.position.set(0, 0.82, 0.58);
+      windscreen.rotation.x = -0.45;
+      bike.add(windscreen);
+
+      const handlebar = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.06, 0.08), darkMetalMat);
+      handlebar.position.set(0, 0.78, 0.46);
+      bike.add(handlebar);
+
+      const fork = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.58, 0.1), darkMetalMat);
+      fork.position.set(0, 0.48, 0.68);
+      fork.rotation.x = -0.32;
+      bike.add(fork);
+
+      const headlight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.1, 0.06), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+      headlight.position.set(0, 0.62, 0.9);
+      bike.add(headlight);
+
+      const exhaust = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.45, 10), visorMat);
+      exhaust.rotation.x = Math.PI / 2.3;
+      exhaust.position.set(0.22, 0.42, -0.65);
+      bike.add(exhaust);
+
+      const wheelGeo = new THREE.TorusGeometry(0.3, 0.08, 10, 24);
+      wheelGeo.rotateY(Math.PI / 2);
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x090d16, roughness: 0.5 });
+
+      const frontWheel = new THREE.Mesh(wheelGeo, wheelMat);
+      frontWheel.position.set(0, 0.34, 0.78);
+      bike.add(frontWheel);
+      bikeWheels.push(frontWheel);
+
+      const rearWheel = new THREE.Mesh(wheelGeo, wheelMat);
+      rearWheel.position.set(0, 0.34, -0.72);
+      bike.add(rearWheel);
+      bikeWheels.push(rearWheel);
+
+      return bike;
+    }
+
+    function setVehicleType(type) {
+      vehicleType = type;
+      const isBike = vehicleType === "bike";
+      if (carMeshGroup && bikeMeshGroup) {
+        carMeshGroup.visible = !isBike;
+        bikeMeshGroup.visible = isBike;
+      }
+      const btn = document.getElementById("vehicle-mode-btn");
+      btn.textContent = isBike ? "🏍️ Ride: Sport Bike" : "🏎️ Ride: Cyber Car";
+      playHornOrRevBlip();
+      triggerPulseWave();
+      showToast(isBike ? "Switched to Sport Bike" : "Switched to Cyber Car");
+    }
+
+    function toggleVehicleType() {
+      unlockAudio();
+      setVehicleType(vehicleType === "car" ? "bike" : "car");
+    }
+
+    // Create ambient twinkling starfield + randomized shooting stars
+    function initStarfieldAndMeteors() {
+      // 1. Twinkling Background Stars
+      const starCount = 450;
+      const starPositions = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        starPositions[i * 3]     = (Math.random() - 0.5) * 160;
+        starPositions[i * 3 + 1] = 10 + Math.random() * 55;
+        starPositions[i * 3 + 2] = (Math.random() - 0.5) * 160;
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute("position", new THREE.BufferAttribute(starPositions, 3));
+      const starMat = new THREE.PointsMaterial({
+        color: 0xe0f2fe,
+        size: 0.28,
+        transparent: true,
+        opacity: 0.85
+      });
+      starfieldPoints = new THREE.Points(starGeo, starMat);
+      scene.add(starfieldPoints);
+
+      // 2. Shooting Stars (Falling Stars with Glowing Trails)
+      const meteorCount = 14;
+      for (let i = 0; i < meteorCount; i++) {
+        const meteorGroup = new THREE.Group();
+
+        // Glowing Star Head
+        const headMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.14, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        meteorGroup.add(headMesh);
+
+        // Luminous Streak Tail pointing opposite to velocity
+        const tailGeo = new THREE.CylinderGeometry(0.01, 0.11, 3.6, 8);
+        tailGeo.translate(0, 1.8, 0);
+        const tailMat = new THREE.MeshBasicMaterial({
+          color: i % 2 === 0 ? 0x38bdf8 : 0x00f5d4,
+          transparent: true,
+          opacity: 0.72
+        });
+        const tailMesh = new THREE.Mesh(tailGeo, tailMat);
+        meteorGroup.add(tailMesh);
+
+        const meteorData = {
+          group: meteorGroup,
+          tail: tailMesh,
+          velocity: new THREE.Vector3(),
+          delay: Math.random() * 6
+        };
+
+        resetShootingStar(meteorData, true);
+        scene.add(meteorGroup);
+        shootingStars.push(meteorData);
+      }
+    }
+
+    function resetShootingStar(meteor, initialScatter = false) {
+      const startX = (Math.random() - 0.5) * 95;
+      const startY = initialScatter ? (12 + Math.random() * 34) : (34 + Math.random() * 22);
+      const startZ = (Math.random() - 0.5) * 95;
+      meteor.group.position.set(startX, startY, startZ);
+
+      // Diagonal downward falling trajectory
+      const speed = 0.28 + Math.random() * 0.24;
+      const angle = Math.random() * Math.PI * 2;
+      meteor.velocity.set(
+        Math.cos(angle) * speed * 0.65,
+        -speed,
+        Math.sin(angle) * speed * 0.65
+      );
+
+      // Align tail behind the falling star's direction vector
+      const dir = meteor.velocity.clone().normalize().negate();
+      meteor.group.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      meteor.delay = initialScatter ? 0 : Math.random() * 2.5;
+    }
 
     function getTerrainHeight(x, z, t) {
       let y = Math.sin(x * 0.2 + t * 1.1) * 0.75 + Math.cos(z * 0.2 + t * 0.9) * 0.75;
@@ -937,10 +1414,27 @@ ORDER BY total_fleet DESC;`,
       pulseOrigin.set(roverPos.x, roverPos.z);
     }
 
+    function triggerStationArrivalEffect(stationKey) {
+      playStationArrivalSound();
+      const st = STATIONS.find(s => s.key === stationKey);
+      if (st) {
+        pulseTime = performance.now() * 0.001;
+        pulseOrigin.set(st.pos.x, st.pos.z);
+      }
+      beaconMeshes.forEach(core => {
+        if (core.userData.key === stationKey) {
+          core.parent.userData.arrivalBoost = 1.0;
+        }
+      });
+    }
+
     function navigateToStation(key) {
+      unlockAudio();
+      const isNewStation = activeStationKey !== key;
       activeStationKey = key;
       renderStation(key);
       trackStationVisit(key);
+      if (isNewStation) triggerStationArrivalEffect(key);
       const st = STATIONS.find(s => s.key === key);
       if (st) {
         autopilotTarget = st.pos.clone();
@@ -952,7 +1446,7 @@ ORDER BY total_fleet DESC;`,
     function toggleCameraMode() {
       cameraMode = cameraMode === "chase" ? "orbit" : "chase";
       document.getElementById("cam-mode-btn").textContent =
-        cameraMode === "chase" ? "🎥 Cam: Rover Chase" : "🎥 Cam: Free Orbit";
+        cameraMode === "chase" ? "🎥 Cam: Chase" : "🎥 Cam: Free Orbit";
     }
 
     function toggleTheme() {
@@ -962,20 +1456,45 @@ ORDER BY total_fleet DESC;`,
       if (scene && terrainMesh) {
         const bg = isDark ? 0x040711 : 0xf1f5f9;
         scene.background = new THREE.Color(bg);
-        scene.fog = new THREE.FogExp2(bg, 0.02);
+        scene.fog = new THREE.FogExp2(bg, 0.018);
         terrainMesh.material.color.setHex(isDark ? 0x1e293b : 0xcbd5e1);
         pointsMesh.material.color.setHex(isDark ? 0x00f5d4 : 0x4f46e5);
+        if (starfieldPoints) starfieldPoints.visible = isDark;
       }
     }
 
     window.addEventListener("keydown", e => {
       if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        toggleTerminal();
+        return;
+      }
+      if (e.key === "Escape") {
+        document.getElementById("cli-modal").classList.add("hidden");
+        return;
+      }
+
       const k = e.key.toLowerCase();
-      if (k === "w" || e.key === "ArrowUp") { keys.w = true; autopilotTarget = null; }
-      if (k === "s" || e.key === "ArrowDown") { keys.s = true; autopilotTarget = null; }
-      if (k === "a" || e.key === "ArrowLeft") { keys.a = true; autopilotTarget = null; }
-      if (k === "d" || e.key === "ArrowRight") { keys.d = true; autopilotTarget = null; }
+      if (k === "v") {
+        toggleVehicleType();
+        return;
+      }
+      if (k === "m") {
+        toggleEngineSound();
+        return;
+      }
+      if (k === "h") {
+        playHornOrRevBlip();
+        return;
+      }
+
+      if (k === "w" || e.key === "ArrowUp") { unlockAudio(); keys.w = true; autopilotTarget = null; }
+      if (k === "s" || e.key === "ArrowDown") { unlockAudio(); keys.s = true; autopilotTarget = null; }
+      if (k === "a" || e.key === "ArrowLeft") { unlockAudio(); keys.a = true; autopilotTarget = null; }
+      if (k === "d" || e.key === "ArrowRight") { unlockAudio(); keys.d = true; autopilotTarget = null; }
     });
+
     window.addEventListener("keyup", e => {
       const k = e.key.toLowerCase();
       if (k === "w" || e.key === "ArrowUp") keys.w = false;
@@ -988,9 +1507,9 @@ ORDER BY total_fleet DESC;`,
       const container = document.getElementById("canvas-container");
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x040711);
-      scene.fog = new THREE.FogExp2(0x040711, 0.02);
+      scene.fog = new THREE.FogExp2(0x040711, 0.018);
 
-      camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 220);
       camera.position.set(-14, 9, 16);
 
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
@@ -1003,10 +1522,13 @@ ORDER BY total_fleet DESC;`,
       controls.dampingFactor = 0.06;
       controls.maxPolarAngle = Math.PI / 2.1;
 
-      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
-      const dirLight = new THREE.DirectionalLight(0x00f5d4, 1.2);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+      const dirLight = new THREE.DirectionalLight(0x00f5d4, 1.3);
       dirLight.position.set(14, 24, 12);
       scene.add(dirLight);
+
+      // Starfield & Falling Shooting Stars
+      initStarfieldAndMeteors();
 
       // Terrain Grid
       const geo = new THREE.PlaneGeometry(60, 60, 72, 72);
@@ -1017,55 +1539,73 @@ ORDER BY total_fleet DESC;`,
       pointsMesh = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x00f5d4, size: 0.13, transparent: true, opacity: 0.85 }));
       scene.add(pointsMesh);
 
-      // Pilotable 3D Data Rover
-      roverGroup = new THREE.Group();
-      const bodyMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(1.1, 0.45, 1.6),
-        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.5, metalness: 0.7, roughness: 0.2 })
-      );
-      roverGroup.add(bodyMesh);
-      const visorMesh = new THREE.Mesh(
-        new THREE.BoxGeometry(0.85, 0.28, 0.75),
-        new THREE.MeshStandardMaterial({ color: 0x00f5d4, emissive: 0x00f5d4, emissiveIntensity: 0.8 })
-      );
-      visorMesh.position.set(0, 0.32, 0.15);
-      roverGroup.add(visorMesh);
-      scene.add(roverGroup);
+      // Vehicle Container (holds both Car & Bike meshes)
+      vehicleContainer = new THREE.Group();
+      carMeshGroup = buildCarMesh();
+      bikeMeshGroup = buildBikeMesh();
+      bikeMeshGroup.visible = false;
+      vehicleContainer.add(carMeshGroup);
+      vehicleContainer.add(bikeMeshGroup);
+      scene.add(vehicleContainer);
 
-      // 6 Interactive Station Beacons
+      // 6 Interactive Animated Station Beacons
       STATIONS.forEach(st => {
         const grp = new THREE.Group();
         grp.position.copy(st.pos);
 
         const beam = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.08, 0.3, 5, 16),
-          new THREE.MeshBasicMaterial({ color: st.hex, transparent: true, opacity: 0.3 })
+          new THREE.CylinderGeometry(0.08, 0.34, 5.2, 16),
+          new THREE.MeshBasicMaterial({ color: st.hex, transparent: true, opacity: 0.28 })
         );
         beam.position.y = -1.2;
         grp.add(beam);
 
         const core = new THREE.Mesh(
           new THREE.OctahedronGeometry(0.85, 0),
-          new THREE.MeshStandardMaterial({ color: st.hex, emissive: st.hex, emissiveIntensity: 0.7, roughness: 0.2 })
+          new THREE.MeshStandardMaterial({ color: st.hex, emissive: st.hex, emissiveIntensity: 0.75, roughness: 0.2 })
         );
         core.userData = { key: st.key, label: st.label };
         grp.add(core);
         beaconMeshes.push(core);
 
+        // Primary Horizontal Ring
         const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(1.4, 0.04, 12, 48),
-          new THREE.MeshBasicMaterial({ color: st.hex, transparent: true, opacity: 0.75 })
+          new THREE.TorusGeometry(1.42, 0.045, 12, 48),
+          new THREE.MeshBasicMaterial({ color: st.hex, transparent: true, opacity: 0.78 })
         );
         ring.rotation.x = Math.PI / 2;
         grp.add(ring);
 
-        grp.userData = { core, ring };
+        // Counter-Rotating Tilted Energy Halo
+        const outerHalo = new THREE.Mesh(
+          new THREE.TorusGeometry(1.85, 0.03, 10, 48),
+          new THREE.MeshBasicMaterial({ color: st.hex, transparent: true, opacity: 0.45 })
+        );
+        outerHalo.rotation.x = Math.PI / 3;
+        grp.add(outerHalo);
+
+        // Orbiting Telemetry Satellite Node
+        const satellite = new THREE.Mesh(
+          new THREE.SphereGeometry(0.16, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        grp.add(satellite);
+
+        grp.userData = {
+          core,
+          ring,
+          outerHalo,
+          satellite,
+          baseY: st.pos.y,
+          arrivalBoost: 0
+        };
         scene.add(grp);
       });
 
       // Radar click autopilot
       const radarCanvas = document.getElementById("radar-canvas");
       radarCanvas.addEventListener("click", e => {
+        unlockAudio();
         const rect = radarCanvas.getBoundingClientRect();
         const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
         const nz = ((e.clientY - rect.top) / rect.height) * 2 - 1;
@@ -1095,6 +1635,7 @@ ORDER BY total_fleet DESC;`,
 
       window.addEventListener("click", e => {
         if (e.target.tagName !== "CANVAS") return;
+        unlockAudio();
         mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
         mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
         raycaster.setFromCamera(mouse, camera);
@@ -1128,9 +1669,9 @@ ORDER BY total_fleet DESC;`,
 
         const px = ((roverPos.x / 24) * 0.5 + 0.5) * 156;
         const pz = ((roverPos.z / 24) * 0.5 + 0.5) * 110;
-        radarCtx.fillStyle = "#ffffff";
+        radarCtx.fillStyle = vehicleType === "bike" ? "#f43f5e" : "#38bdf8";
         radarCtx.beginPath();
-        radarCtx.arc(px, pz, 4, 0, Math.PI * 2);
+        radarCtx.arc(px, pz, 4.2, 0, Math.PI * 2);
         radarCtx.fill();
       }
 
@@ -1145,17 +1686,45 @@ ORDER BY total_fleet DESC;`,
         }
         posAttr.needsUpdate = true;
 
-        // Manual Rover Driving
-        const speed = 0.22;
-        if (keys.a) roverHeading += 0.05;
-        if (keys.d) roverHeading -= 0.05;
-        if (keys.w) {
-          roverPos.x += Math.sin(roverHeading) * speed;
-          roverPos.z += Math.cos(roverHeading) * speed;
+        // Animate Twinkling Starfield & Falling Shooting Stars
+        if (starfieldPoints) {
+          starfieldPoints.rotation.y = t * 0.012;
         }
-        if (keys.s) {
-          roverPos.x -= Math.sin(roverHeading) * speed * 0.7;
-          roverPos.z -= Math.cos(roverHeading) * speed * 0.7;
+        shootingStars.forEach(m => {
+          if (m.delay > 0) {
+            m.delay -= 0.016;
+            m.group.visible = false;
+            return;
+          }
+          m.group.visible = true;
+          m.group.position.add(m.velocity);
+          if (m.group.position.y < -2) {
+            resetShootingStar(m, false);
+          }
+        });
+
+        // Vehicle Physics (Sport Bike is faster & nimbler than Cyber Car)
+        const maxSpeed = vehicleType === "bike" ? 0.30 : 0.23;
+        const turnRate = vehicleType === "bike" ? 0.062 : 0.048;
+        let isAccelerating = false;
+        let targetLean = 0;
+
+        if (keys.a) {
+          roverHeading += turnRate;
+          targetLean = vehicleType === "bike" ? -0.38 : -0.06;
+        }
+        if (keys.d) {
+          roverHeading -= turnRate;
+          targetLean = vehicleType === "bike" ? 0.38 : 0.06;
+        }
+        if (keys.w) {
+          currentSpeed = Math.min(maxSpeed, currentSpeed + 0.015);
+          isAccelerating = true;
+        } else if (keys.s) {
+          currentSpeed = Math.max(-maxSpeed * 0.65, currentSpeed - 0.015);
+          isAccelerating = true;
+        } else {
+          currentSpeed *= 0.92;
         }
 
         // Autopilot toward selected station
@@ -1164,32 +1733,79 @@ ORDER BY total_fleet DESC;`,
           const dz = autopilotTarget.z - roverPos.z;
           const dist = Math.hypot(dx, dz);
           if (dist > 1.8) {
-            roverHeading = Math.atan2(dx, dz);
-            roverPos.x += Math.sin(roverHeading) * 0.24;
-            roverPos.z += Math.cos(roverHeading) * 0.24;
+            const desiredHeading = Math.atan2(dx, dz);
+            const headingDiff = Math.atan2(Math.sin(desiredHeading - roverHeading), Math.cos(desiredHeading - roverHeading));
+            roverHeading += headingDiff * 0.12;
+            targetLean = vehicleType === "bike" ? THREE.MathUtils.clamp(-headingDiff * 0.9, -0.4, 0.4) : 0;
+            currentSpeed = maxSpeed * 0.92;
+            isAccelerating = true;
           } else {
             autopilotTarget = null;
           }
         }
 
+        roverPos.x += Math.sin(roverHeading) * currentSpeed;
+        roverPos.z += Math.cos(roverHeading) * currentSpeed;
+
         roverPos.x = THREE.MathUtils.clamp(roverPos.x, -23, 23);
         roverPos.z = THREE.MathUtils.clamp(roverPos.z, -23, 23);
         const groundY = getTerrainHeight(roverPos.x, roverPos.z, t);
-        roverGroup.position.set(roverPos.x, groundY + 0.45, roverPos.z);
-        roverGroup.rotation.y = roverHeading;
+
+        vehicleContainer.position.set(roverPos.x, groundY + 0.15, roverPos.z);
+        vehicleContainer.rotation.y = roverHeading;
+
+        // Smooth Banking / Lean Animation
+        currentLeanAngle += (targetLean - currentLeanAngle) * 0.14;
+        if (vehicleType === "bike") {
+          bikeMeshGroup.rotation.z = currentLeanAngle;
+          bikeWheels.forEach(w => { w.rotation.x += currentSpeed * 2.8; });
+        } else {
+          carMeshGroup.rotation.z = currentLeanAngle;
+          carWheels.forEach(w => { w.rotation.x += currentSpeed * 3.2; });
+        }
+
+        // Update Engine Sound Frequency & Filter
+        updateEngineAudio(Math.abs(currentSpeed) / maxSpeed, isAccelerating);
 
         document.getElementById("rover-coords").textContent = `X:${Math.round(roverPos.x)} Z:${Math.round(roverPos.z)}`;
 
-        // Proximity trigger when driving near a station
+        // Station Beacon Movements & Proximity Arrival Sound/Animation
         STATIONS.forEach((st, i) => {
           const core = beaconMeshes[i];
-          core.rotation.y = t * 1.4 + i;
-          core.parent.userData.ring.rotation.z = t * 0.9;
+          const grp = core.parent;
+          const ud = grp.userData;
+
+          // Decay arrival excitement boost smoothly
+          ud.arrivalBoost *= 0.94;
+          const speedBoost = 1 + ud.arrivalBoost * 3.5;
+
+          // Smooth vertical levitation + crystal spin + scale pulse
+          grp.position.y = ud.baseY + Math.sin(t * 2.2 + i) * 0.35 + ud.arrivalBoost * 0.55;
+          core.rotation.y = t * 1.4 * speedBoost + i;
+          core.rotation.x = Math.sin(t * 1.5 + i) * 0.25;
+          const scalePulse = 1 + Math.sin(t * 3 + i) * 0.08 + ud.arrivalBoost * 0.42;
+          core.scale.setScalar(scalePulse);
+
+          // Counter-rotating energy rings
+          ud.ring.rotation.z = t * 0.9 * speedBoost;
+          ud.outerHalo.rotation.y = -t * 1.2 * speedBoost;
+          ud.outerHalo.rotation.z = t * 0.7;
+
+          // Orbiting telemetry satellite
+          const orbitAngle = t * 2.1 * speedBoost + i;
+          ud.satellite.position.set(
+            Math.cos(orbitAngle) * 1.75,
+            Math.sin(t * 3 + i) * 0.35,
+            Math.sin(orbitAngle) * 1.75
+          );
+
+          // Proximity arrival trigger
           const d = Math.hypot(roverPos.x - st.pos.x, roverPos.z - st.pos.z);
-          if (d < 2.1 && activeStationKey !== st.key) {
+          if (d < 2.2 && activeStationKey !== st.key) {
             activeStationKey = st.key;
             renderStation(st.key);
             trackStationVisit(st.key);
+            triggerStationArrivalEffect(st.key);
           }
         });
 

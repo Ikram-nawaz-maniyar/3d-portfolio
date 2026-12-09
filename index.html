@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Maniyar Ikram Nawaz | Interactive 3D Data &amp; Python Portfolio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    html.dark #station-panel {
+  background: rgba(11, 17, 32, 0.96) !important;
+  color: #f1f5f9 !important;
+  border-color: rgba(34, 211, 238, 0.35) !important;
+}
+html.dark #station-panel label,
+html.dark #station-panel h2,
+html.dark #station-panel h3 {
+  color: #e2e8f0 !important;
+}
+html.dark #station-panel input,
+html.dark #station-panel select,
+html.dark #station-panel textarea {
+  background: #1e293b !important;
+  color: #ffffff !important;
+  border-color: #334155 !important;
+}
+
+/* Clean High-Contrast Light Mode */
+html:not(.dark) #station-panel {
+  background: rgba(255, 255, 255, 0.97) !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+html:not(.dark) #station-panel label,
+html:not(.dark) #station-panel h2,
+html:not(.dark) #station-panel h3,
+html:not(.dark) #station-panel p,
+html:not(.dark) #station-panel span {
+  color: #1e293b !important;
+}
+html:not(.dark) #station-panel input,
+html:not(.dark) #station-panel select,
+html:not(.dark) #station-panel textarea {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #94a3b8 !important;
+}
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-[#040711] dark:text-slate-100 transition-colors duration-300 select-none">
+
+  <!-- 3D Interactive World -->
+  <div id="canvas-container"></div>
+
+  <!-- Top Telemetry & Identity Bar -->
+  <header class="fixed top-0 left-0 right-0 z-20 p-3 md:p-4 pointer-events-none flex flex-wrap items-start justify-between gap-2.5">
+    <div class="pointer-events-auto glass bg-white/85 dark:bg-slate-900/80 border border-slate-200 dark:border-cyan-500/30 rounded-2xl px-4 py-3 shadow-2xl max-w-xl">
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 live-dot"></span>
+        <span class="text-[10px] font-mono uppercase tracking-widest text-teal-600 dark:text-cyan-400">
+          3D DATA ENGINE ONLINE • JNTUH CSE '25
+        </span>
+      </div>
+      <h1 class="text-lg md:text-2xl font-black tracking-tight mt-0.5 bg-gradient-to-r from-slate-900 via-indigo-600 to-teal-600 dark:from-white dark:via-cyan-300 dark:to-indigo-400 bg-clip-text text-transparent">
+        Maniyar Ikram Nawaz
+      </h1>
+      <p class="text-xs md:text-sm font-semibold text-slate-600 dark:text-slate-300">
+        Python &amp; Data Engineer &nbsp;|&nbsp; BI Analytics, SQL &amp; Release Automation
+      </p>
+      <div class="flex flex-wrap items-center gap-1.5 mt-2 text-[11px]">
+        <button onclick="copyText('maniyarikram128@gmail.com', 'Email copied!')" class="px-2.5 py-1 rounded-lg bg-slate-200/80 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 font-mono transition">
+          maniyarikram128@gmail.com
+        </button>
+        </button>
+        <a href="https://www.linkedin.com/in/ManiyarIkram" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold transition">
+          LinkedIn ↗
+        </a>
+        <a href="https://github.com/Ikram-nawaz-maniyar" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-bold border border-cyan-500/30 transition">
+          GitHub ↗
+        </a>
+      </div>
+    </div>
+
+    <!-- Interactive Control Cluster -->
+    <div class="pointer-events-auto flex flex-wrap items-center gap-2">
+      <button id="cam-mode-btn" onclick="toggleCameraMode()" class="glass px-3 py-2 rounded-xl text-xs font-bold bg-white/85 hover:bg-white dark:bg-slate-900/85 dark:hover:bg-slate-800 border border-slate-200 dark:border-cyan-500/30 shadow-lg transition">
+        🎥 Cam: Rover Chase
+      </button>
+      <button onclick="toggleTerminal()" class="glass px-3 py-2 rounded-xl text-xs font-mono font-bold bg-slate-900 text-cyan-300 hover:bg-slate-800 border border-cyan-500/40 shadow-lg transition">
+        &gt;_ CLI (Ctrl+K)
+      </button>
+      <button onclick="openResumeDrawer()" class="glass px-3 py-2 rounded-xl text-xs font-bold bg-white/85 hover:bg-white dark:bg-slate-900/85 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 shadow-lg transition">
+        📄 ATS Resume
+      </button>
+      <button onclick="navigateToStation('checkin')" class="px-3.5 py-2 rounded-xl text-xs font-extrabold bg-gradient-to-r from-teal-500 to-indigo-600 hover:from-teal-400 hover:to-indigo-500 text-white shadow-lg shadow-indigo-500/30 transition">
+        👋 Check-In
+      </button>
+      <button id="theme-btn" onclick="toggleTheme()" class="glass p-2 rounded-xl bg-white/85 hover:bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700 shadow-lg text-xs">
+        ☀️
+      </button>
+    </div>
+  </header>
+
+  <!-- Live Radar Mini-Map & Telemetry HUD (Bottom Left) -->
+  <aside class="fixed bottom-20 left-3 md:left-5 z-20 hidden sm:flex flex-col gap-2 pointer-events-auto">
+    <div class="glass bg-white/85 dark:bg-slate-900/85 border border-slate-200 dark:border-cyan-500/30 rounded-2xl p-2.5 shadow-xl w-44">
+      <div class="flex items-center justify-between text-[10px] font-mono text-slate-500 dark:text-cyan-400 mb-1">
+        <span>TERRAIN RADAR</span>
+        <span id="rover-coords">X:0 Z:0</span>
+      </div>
+      <canvas id="radar-canvas" width="156" height="110" class="rounded-lg bg-slate-950/90 border border-cyan-500/20 w-full cursor-pointer" title="Click anywhere on radar to autopilot rover"></canvas>
+      <div class="mt-1.5 text-[10px] text-slate-600 dark:text-slate-400 leading-tight">
+        <strong>WASD / Arrows:</strong> Drive Rover<br/>
+        <strong>Click Radar / Beacons:</strong> Autopilot
+      </div>
+    </div>
+  </aside>
+
+  <!-- On-Screen Touch / Mouse D-Pad (Bottom Right when panel closed, or Mobile) -->
+  <div id="dpad-controls" class="fixed bottom-20 right-4 z-20 sm:hidden grid grid-cols-3 gap-1 w-28 h-28 pointer-events-auto">
+    <div></div>
+    <button onpointerdown="keys.w=true" onpointerup="keys.w=false" onpointerleave="keys.w=false" class="glass bg-slate-900/80 text-cyan-300 rounded-xl border border-cyan-500/30 font-bold active:bg-cyan-500 active:text-slate-950">▲</button>
+    <div></div>
+    <button onpointerdown="keys.a=true" onpointerup="keys.a=false" onpointerleave="keys.a=false" class="glass bg-slate-900/80 text-cyan-300 rounded-xl border border-cyan-500/30 font-bold active:bg-cyan-500 active:text-slate-950">◀</button>
+    <button onclick="triggerPulseWave()" class="glass bg-indigo-600/90 text-white rounded-xl text-[10px] font-bold">PULSE</button>
+    <button onpointerdown="keys.d=true" onpointerup="keys.d=false" onpointerleave="keys.d=false" class="glass bg-slate-900/80 text-cyan-300 rounded-xl border border-cyan-500/30 font-bold active:bg-cyan-500 active:text-slate-950">▶</button>
+    <div></div>
+    <button onpointerdown="keys.s=true" onpointerup="keys.s=false" onpointerleave="keys.s=false" class="glass bg-slate-900/80 text-cyan-300 rounded-xl border border-cyan-500/30 font-bold active:bg-cyan-500 active:text-slate-950">▼</button>
+    <div></div>
+  </div>
+
+  <!-- Hover Tooltip -->
+  <div id="hover-tooltip" class="fixed z-30 pointer-events-none hidden px-3 py-1.5 rounded-lg text-xs font-mono font-bold bg-slate-950/95 text-cyan-300 border border-cyan-400/50 shadow-xl"></div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-24 right-5 z-50 hidden px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-2xl"></div>
+
+  <!-- Bottom Station Dock -->
+  <nav class="fixed bottom-3 left-1/2 -translate-x-1/2 z-20 w-[96%] max-w-4xl glass bg-white/90 dark:bg-slate-900/90 border border-slate-200 dark:border-cyan-500/30 rounded-2xl p-1.5 shadow-2xl">
+    <div class="grid grid-cols-6 gap-1">
+      <button data-nav="overview" onclick="navigateToStation('overview')" class="nav-btn py-2 px-1 rounded-xl text-[11px] md:text-xs font-bold transition flex flex-col md:flex-row items-center justify-center gap-1 bg-indigo-600 text-white">
+        <span>🧭</span><span>Overview</span>
+      </button>
+      <button data-nav="skills" onclick="navigateToStation('skills')" class="nav-btn py-2 px-1 rounded-xl text-[11px] md:text-xs font-bold transition flex flex-col md:flex-row items-center justify-center gap-1 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+        <span>⚙️</span><span>Skills</span>
+      </button>
+      <button data-nav="projects" onclick="navigateToStation('projects')" class="nav-btn py-2 px-1 rounded-xl text-[11px] md:text-xs font-bold transition flex flex-col md:flex-row items-center justify-center gap-1 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+        <span>📊</span><span>Dashboards</span>
+      </button>
+      <button data-nav="etl" onclick="navigateToStation('etl')" class="nav-btn py-2 px-1 rounded-xl text-[11px] md:text-xs font-bold transition flex flex-col md:flex-row items-center justify-center gap-1 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+        <span>🧪</span><span>ETL Lab</span>
+      </button>
+      <button data-nav="certs" onclick="navigateToStation('certs')" class="nav-btn py-2 px-1 rounded-xl text-[11px] md:text-xs font-bold transition flex flex-col md:flex-row items-center justify-center gap-1 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+        <span>🏅</span><span>Certs</span>
+      </button>
+      <button data-nav="checkin" onclick="navigateToStation('checkin')" class="nav-btn py-2 px-1 rounded-xl text-[11px] md:text-xs font-bold transition flex flex-col md:flex-row items-center justify-center gap-1 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
+        <span>📡</span><span>Check-In</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Interactive Station Drawer -->
+  <section id="station-panel" class="fixed right-3 md:right-5 top-36 md:top-24 bottom-20 z-30 w-[94%] md:w-[530px] max-w-full glass bg-white/95 dark:bg-slate-900/92 border border-slate-200 dark:border-cyan-500/35 rounded-2xl shadow-2xl flex flex-col overflow-hidden transition-all duration-300">
+    <div class="flex items-center justify-between px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60">
+      <div>
+        <span id="panel-eyebrow" class="text-[10px] font-mono font-bold uppercase tracking-widest text-teal-600 dark:text-cyan-400">STATION 01</span>
+        <h2 id="panel-title" class="text-base md:text-lg font-extrabold">Overview &amp; Education</h2>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="triggerPulseWave()" title="Send 3D Data Pulse" class="px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold bg-cyan-500/15 text-teal-700 dark:text-cyan-300 hover:bg-cyan-500/25 transition">
+          ⚡ Pulse
+        </button>
+        <button onclick="closeStationPanel()" class="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-200/80 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 font-bold transition">
+          ✕
+        </button>
+      </div>
+    </div>
+    <div id="panel-body" class="p-4 md:p-5 overflow-y-auto space-y-4 text-sm leading-relaxed select-text"></div>
+  </section>
+
+  <!-- Interactive Command-Line Terminal Modal (Ctrl+K) -->
+  <div id="cli-modal" class="fixed inset-0 z-40 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-slate-950 border border-cyan-500/40 shadow-2xl overflow-hidden font-mono text-xs text-slate-200">
+      <div class="flex items-center justify-between px-4 py-2.5 bg-slate-900 border-b border-slate-800">
+        <span class="text-cyan-400 font-bold">ikram@data-engine:~$ interactive-shell</span>
+        <button onclick="toggleTerminal()" class="text-slate-400 hover:text-white">✕ ESC</button>
+      </div>
+      <div id="cli-output" class="p-4 h-64 overflow-y-auto space-y-1.5 text-slate-300 select-text">
+        <div class="text-cyan-400">Welcome to Maniyar Ikram Nawaz's Interactive Data &amp; Release Shell.</div>
+        <div>Type <span class="text-amber-300">help</span> to see available commands (e.g., <span class="text-emerald-400">projects</span>, <span class="text-emerald-400">etl</span>, <span class="text-emerald-400">certs</span>, <span class="text-emerald-400">skills</span>, <span class="text-emerald-400">checkin</span>).</div>
+      </div>
+      <form onsubmit="handleCliCommand(event)" class="flex items-center border-t border-slate-800 px-3 py-2 bg-slate-900/90">
+        <span class="text-emerald-400 mr-2 font-bold">&gt;</span>
+        <input id="cli-input" type="text" autocomplete="off" placeholder="Enter command (help, projects, etl, certs, checkin)..." class="w-full bg-transparent focus:outline-none text-cyan-200" />
+      </form>
+    </div>
+  </div>
+
+  <!-- ATS Printable / PDF Resume Drawer -->
+  <div id="resume-drawer" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 md:p-6">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="no-print flex items-center justify-between px-5 py-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950">
+        <span class="font-bold text-sm">ATS-Formatted Resume — Maniyar Ikram Nawaz</span>
+        <div class="flex items-center gap-2">
+          <button onclick="window.print()" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+            🖨️ Print / Save PDF
+          </button>
+          <button onclick="closeResumeDrawer()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 transition">
+            Close
+          </button>
+        </div>
+      </div>
+      <div id="resume-print-sheet" class="p-6 md:p-8 overflow-y-auto bg-white text-slate-900 text-xs md:text-sm space-y-4 select-text">
+        <div class="border-b-2 border-slate-800 pb-3">
+          <h1 class="text-2xl font-extrabold text-slate-900">Maniyar Ikram Nawaz</h1>
+          <p class="font-semibold text-indigo-700">Python &amp; Data Engineer | BI Analytics, SQL &amp; Release Automation</p>
+          <p class="text-xs text-slate-600 mt-1">
+            +91-9346303880 &nbsp;|&nbsp; maniyarikram128@gmail.com &nbsp;|&nbsp; linkedin.com/in/ManiyarIkram &nbsp;|&nbsp; github.com/Ikram-nawaz-maniyar
+          </p>
+        </div>
+        <div>
+          <h2 class="font-bold uppercase tracking-wider text-xs border-b border-slate-300 pb-1 mb-1">Summary</h2>
+          <p class="text-slate-700 leading-relaxed">
+            Computer Science graduate with hands-on experience in SQL, Python, data cleaning, transformation, validation, and automation. Skilled in working with structured datasets, developing data processing workflows, performing data quality checks, and using SQL and Python to prepare reliable datasets for analysis and reporting. Experienced in consolidating data from multiple sources, handling missing and inconsistent values, and building end-to-end data workflows. Strong foundation in databases, data analysis, and business intelligence with a focus on developing scalable and accurate data solutions.
+          </p>
+        </div>
+        <div>
+          <h2 class="font-bold uppercase tracking-wider text-xs border-b border-slate-300 pb-1 mb-1">Technical Skills</h2>
+          <ul class="space-y-1 text-slate-700">
+            <li><strong>Programming &amp; Data Processing:</strong> Python, Pandas, NumPy, Data Cleaning, Data Transformation, Data Processing, Automation</li>
+            <li><strong>Databases &amp; SQL:</strong> SQL, MySQL, Joins, Subqueries, Window Functions, Aggregations, Data Validation, Data Reconciliation</li>
+            <li><strong>Data Engineering &amp; Release Fundamentals:</strong> ETL Concepts, Data Pipelines, Data Quality, Data Validation, Data Integration, Structured Data Processing, Git, GitHub, Build &amp; Release Workflows</li>
+            <li><strong>BI &amp; Analytics:</strong> DAX, Power Query, Interactive Dashboards, KPI Development, Performance Reporting, Tableau, Excel</li>
+            <li><strong>Tools:</strong> Jupyter Notebook, Exploratory Data Analysis, Root Cause Analysis, Documentation, Stakeholder Communication</li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="font-bold uppercase tracking-wider text-xs border-b border-slate-300 pb-1 mb-1">Projects</h2>
+          <div class="space-y-2 text-slate-700">
+            <div>
+              <div class="flex justify-between font-bold text-slate-900"><span>Global Fighter Jets Data Pipeline Analysis (Python, SQL, Power BI, Data Collection)</span><span>March 2026</span></div>
+              <ul class="list-disc pl-5 mt-0.5 space-y-0.5">
+                <li>Collected and consolidated fighter aircraft specifications from multiple sources into a structured dataset for downstream analysis.</li>
+                <li>Processed and cleaned raw data using Python and SQL, handling missing values, inconsistent formats, and duplicate or conflicting records.</li>
+                <li>Performed data validation and reconciliation checks to identify and resolve inconsistencies across source datasets.</li>
+                <li>Transformed validated data into analysis-ready datasets and developed a Power BI dashboard to analyze aircraft specifications, fleet size, generations, and country-level trends.</li>
+              </ul>
+            </div>
+            <div>
+              <div class="flex justify-between font-bold text-slate-900"><span>Multilingual Text-to-Speech Converter (Python, NLP Libraries, Audio Processing)</span><span>June 2026</span></div>
+              <ul class="list-disc pl-5 mt-0.5 space-y-0.5">
+                <li>Developed a Python application to process user-provided text and generate natural-sounding speech across multiple Indian languages.</li>
+                <li>Implemented an automated text-to-audio processing workflow, reducing manual processing and improving consistency of output generation.</li>
+                <li>Designed the application workflow to handle text input, processing, language selection, and downloadable audio output end-to-end.</li>
+              </ul>
+            </div>
+            <div>
+              <div class="flex justify-between font-bold text-slate-900"><span>Banking Data Analytics (Python, Excel, SQL, Power BI)</span><span>Jul 2025 – Aug 2025</span></div>
+              <ul class="list-disc pl-5 mt-0.5 space-y-0.5">
+                <li>Processed customer support ticket data using SQL and Python to categorize records by issue type, severity, and resolution status.</li>
+                <li>Performed data cleaning, exploratory analysis, and validation to prepare structured datasets for reporting and analysis.</li>
+                <li>Developed SQL queries to extract and transform data for KPI reporting, including resolution time, SLA compliance, and issue frequency.</li>
+                <li>Built a Power BI dashboard using the processed dataset to monitor operational performance and identify workflow bottlenecks.</li>
+                <li>Applied data validation and quality checks to identify inconsistencies and improve the accuracy and reliability of the final dataset.</li>
+              </ul>
+            </div>
+            <div>
+              <div class="flex justify-between font-bold text-slate-900"><span>Amazon Sales Data Analysis (Power BI, Data Cleaning, Data Visualization)</span><span>Jul 2025 – Aug 2025</span></div>
+              <ul class="list-disc pl-5 mt-0.5 space-y-0.5">
+                <li>Cleaned and transformed sales data covering 714 orders and 244K units to prepare datasets for business analysis.</li>
+                <li>Developed Power Query transformations and DAX measures to calculate revenue, category performance, order metrics, and regional KPIs.</li>
+                <li>Built an interactive Power BI dashboard enabling analysis of product performance, order status, and regional customer distribution.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+        <div>
+          <h2 class="font-bold uppercase tracking-wider text-xs border-b border-slate-300 pb-1 mb-1">Training &amp; Certifications</h2>
+          <ul class="list-disc pl-5 space-y-0.5 text-slate-700">
+            <li><strong>Data Analytics Essentials – Cisco Networking Academy</strong> (Issued May 23, 2025): SQL, Excel, Tableau, data acquisition, cleaning, transformation, and visualization.</li>
+            <li><strong>Data Analytics and Visualization Job Simulation – Forage (Accenture)</strong> (Completed April 19, 2025): SQL, data cleaning, dashboard development, and stakeholder-ready presentations.</li>
+            <li><strong>Power BI Workshop Certificate</strong> (2025): DAX, KPI development, and dashboard design.</li>
+          </ul>
+        </div>
+        <div>
+          <h2 class="font-bold uppercase tracking-wider text-xs border-b border-slate-300 pb-1 mb-1">Education</h2>
+          <div class="flex justify-between font-bold text-slate-900"><span>Bachelor of Technology – Computer Science and Engineering</span><span>Graduated 2025</span></div>
+          <p class="text-slate-700">Jawaharlal Nehru Technological University Hyderabad (JNTUH), Hyderabad</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SUPABASE CONFIGURATION (PASTE YOUR TWO KEYS FROM SUPABASE SETTINGS -> API)
+    // =========================================================================
+
+    
+    const CONFIG = {
+      SUPABASE_URL: "https://fnnvhfhzimiemwbmejww.supabase.co",
+      SUPABASE_ANON_KEY: "sb_publishable_-pFStTWkwkthun6aYkn36A_mzMlq3A-"
+    };
+
+    // =========================================================================
+    // 2. INTERACTIVE DATA CLEANING & SQL SIMULATION DATASETS
+    // =========================================================================
+    const ETL_SIMULATIONS = {
+      banking: {
+        title: "Banking Support Tickets ETL & SLA Pipeline",
+        repo: "https://github.com/Ikram-nawaz-maniyar/Banking-Data-Analytics-Projects",
+        sql: `SELECT issue_category, severity,
+       COUNT(*) AS total_tickets,
+       ROUND(AVG(resolution_hrs), 2) AS avg_res_hrs,
+       ROUND(100.0 * SUM(CASE WHEN sla_met = 1 THEN 1 ELSE 0 END) / COUNT(*), 1) AS sla_pct
+FROM cleaned_banking_tickets
+GROUP BY issue_category, severity
+ORDER BY sla_pct ASC;`,
+        rawRows: [
+          { id: "TKT-101", issue: "  upi_fail ", sev: "HIGH", hrs: "-2.5", status: "Closed" },
+          { id: "TKT-101", issue: "upi_fail", sev: "HIGH", hrs: "4.2", status: "Closed" },
+          { id: "TKT-102", issue: "Card_Block", sev: "null", hrs: "18.0", status: "OPEN" },
+          { id: "TKT-103", issue: "KYC_Delay", sev: "Med", hrs: "6.5", status: "closed" }
+        ],
+        cleanRows: [
+          { id: "TKT-101", issue: "UPI Failure", sev: "High", hrs: "4.2 hrs", sla: "MET (98.2%)" },
+          { id: "TKT-102", issue: "Card Block", sev: "Critical (Imputed)", hrs: "18.0 hrs", sla: "BREACHED" },
+          { id: "TKT-103", issue: "KYC Delay", sev: "Medium", hrs: "6.5 hrs", sla: "MET (94.0%)" }
+        ],
+        steps: [
+          "Deduplicated exact & partial ticket IDs (removed duplicate TKT-101 with negative duration).",
+          "Standardized text casing & whitespace across issue_category and resolution_status.",
+          "Imputed missing severity levels via rule-based mapping and validated SLA thresholds in SQL."
+        ]
+      },
+      amazon: {
+        title: "Amazon Sales Power Query & DAX Pipeline (714 Orders • 244K Units)",
+        repo: "https://github.com/Ikram-nawaz-maniyar/Amazon_sales",
+        sql: `-- Equivalent KPI Aggregation validated alongside Power BI DAX Measures
+SELECT region, product_category,
+       COUNT(DISTINCT order_id) AS orders_count,
+       SUM(units_sold) AS total_units,
+       SUM(net_revenue) AS category_revenue
+FROM amazon_sales_clean
+WHERE order_status <> 'Cancelled'
+GROUP BY region, product_category;`,
+        rawRows: [
+          { id: "ORD-881", cat: "electronics", units: "340", rev: "$12,400", status: "shipped " },
+          { id: "ORD-882", cat: "Home & Kitchen", units: "0", rev: "N/A", status: "Cancelled" },
+          { id: "ORD-883", cat: "ELECTRONICS", units: "510", rev: "$18,950", status: "Delivered" }
+        ],
+        cleanRows: [
+          { id: "ORD-881", cat: "Electronics", units: "340 Units", rev: "$12,400.00", status: "Shipped" },
+          { id: "ORD-882", cat: "Home & Kitchen", units: "0 Units", rev: "$0.00 (Excluded)", status: "Cancelled" },
+          { id: "ORD-883", cat: "Electronics", units: "510 Units", rev: "$18,950.00", status: "Delivered" }
+        ],
+        steps: [
+          "Normalized 714 order records and 244K unit entries in Power Query (trimmed strings, typed currency).",
+          "Built DAX measures for Revenue, Category Share %, Fulfillment Rate, and Regional Distribution.",
+          "Connected validated star-schema model to interactive Power BI drill-down visuals."
+        ]
+      },
+      jets: {
+        title: "Global Fighter Jets Multi-Source Reconciliation Pipeline",
+        repo: "https://github.com/Ikram-nawaz-maniyar",
+        sql: `SELECT generation, country,
+       COUNT(*) AS aircraft_models,
+       SUM(active_fleet) AS total_fleet,
+       MAX(max_mach) AS peak_speed_mach
+FROM validated_fighter_jets
+GROUP BY generation, country
+ORDER BY total_fleet DESC;`,
+        rawRows: [
+          { id: "F-35A", gen: "5th Gen", speed: "Mach 1.6", fleet: "630", src: "Source_A" },
+          { id: "F-35A", gen: "5", speed: "1975 km/h", fleet: "630", src: "Source_B" },
+          { id: "Rafale", gen: "4.5 Gen", speed: "Mach 1.8", fleet: "null", src: "Source_A" }
+        ],
+        cleanRows: [
+          { id: "F-35A", gen: "Gen 5", speed: "Mach 1.60", fleet: "630 Active", src: "Reconciled" },
+          { id: "Rafale", gen: "Gen 4.5", speed: "Mach 1.80", fleet: "260 Active (Verified)", src: "Reconciled" }
+        ],
+        steps: [
+          "Consolidated multi-source aircraft specs and converted mixed km/h & Mach speeds into unified units.",
+          "Resolved conflicting duplicate records via cross-source reconciliation rules in Python & SQL.",
+          "Published validated dataset into Power BI for country-level fleet & generation benchmarking."
+        ]
+      }
+    };
+
+    // =========================================================================
+    // 3. STATION CONTENT DEFINITIONS
+    // =========================================================================
+    let activeSkillFilter = null;
+
+    function buildSkillsHtml() {
+      const groups = [
+        { title: "Programming & Data Processing", items: ["Python", "Pandas", "NumPy", "Data Cleaning", "Data Transformation", "Data Processing", "Automation"] },
+        { title: "Databases & SQL", items: ["SQL", "MySQL", "Joins", "Subqueries", "Window Functions", "Aggregations", "Data Validation", "Data Reconciliation"] },
+        { title: "Data Engineering, Git & Release Workflows", items: ["ETL Concepts", "Data Pipelines", "Data Quality", "Data Integration", "Structured Data Processing", "Git", "GitHub", "Build & Release Workflows"] },
+        { title: "BI & Analytics", items: ["DAX", "Power Query", "Interactive Dashboards", "KPI Development", "Performance Reporting", "Tableau", "Excel"] },
+        { title: "Tools & Analysis", items: ["Jupyter Notebook", "Exploratory Data Analysis", "Root Cause Analysis", "Documentation", "Stakeholder Communication"] }
+      ];
+
+      return `
+        <div class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-xs flex items-center justify-between gap-2">
+          <span>Click any skill chip to send a <strong>3D Terrain Pulse</strong> &amp; filter matching projects!</span>
+          ${activeSkillFilter ? `<button onclick="filterBySkill(null)" class="px-2 py-1 rounded bg-rose-500 text-white font-bold shrink-0">Reset (${activeSkillFilter})</button>` : ""}
+        </div>
+        ${groups.map(g => `
+          <div class="p-3.5 rounded-xl bg-slate-100/85 dark:bg-slate-800/75 border border-slate-200 dark:border-slate-700">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-cyan-400 mb-2">${g.title}</h3>
+            <div class="flex flex-wrap gap-1.5">
+              ${g.items.map(skill => {
+                const isSelected = activeSkillFilter === skill;
+                return `<button onclick="filterBySkill('${skill}')" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition cursor-pointer ${
+                  isSelected
+                    ? "bg-cyan-500 text-slate-950 font-extrabold shadow-md scale-105"
+                    : "bg-white dark:bg-slate-900 hover:border-cyan-400 border border-slate-200 dark:border-slate-700"
+                }">${skill}</button>`;
+              }).join("")}
+            </div>
+          </div>
+        `).join("")}
+      `;
+    }
+
+    function buildProjectsHtml() {
+      const projects = [
+        {
+          name: "Banking Data Analytics",
+          date: "Jul 2025 – Aug 2025",
+          link: "https://github.com/Ikram-nawaz-maniyar/Banking-Data-Analytics-Projects",
+          linkLabel: "GitHub Dashboard & Code ↗",
+          etlKey: "banking",
+          tags: ["Python", "Excel", "SQL", "Power BI", "Data Cleaning", "Data Validation"],
+          bullets: [
+            "Processed customer support ticket data using SQL and Python to categorize records by issue type, severity, and resolution status.",
+            "Performed data cleaning, exploratory analysis, and validation to prepare structured datasets for reporting and analysis.",
+            "Developed SQL queries to extract and transform data for KPI reporting, including resolution time, SLA compliance, and issue frequency.",
+            "Built a Power BI dashboard using the processed dataset to monitor operational performance and identify workflow bottlenecks.",
+            "Applied data validation and quality checks to identify inconsistencies and improve the accuracy and reliability of the final dataset."
+          ]
+        },
+        {
+          name: "Amazon Sales Data Analysis",
+          date: "Jul 2025 – Aug 2025 • 714 Orders | 244K Units",
+          link: "https://github.com/Ikram-nawaz-maniyar/Amazon_sales",
+          linkLabel: "GitHub Dashboard & Code ↗",
+          etlKey: "amazon",
+          tags: ["Power BI", "Power Query", "DAX", "Data Cleaning", "Data Visualization", "KPI Development"],
+          bullets: [
+            "Cleaned and transformed sales data covering 714 orders and 244K units to prepare datasets for business analysis.",
+            "Developed Power Query transformations and DAX measures to calculate revenue, category performance, order metrics, and regional KPIs.",
+            "Built an interactive Power BI dashboard enabling analysis of product performance, order status, and regional customer distribution."
+          ]
+        },
+        {
+          name: "Global Fighter Jets Data Pipeline Analysis",
+          date: "March 2026",
+          link: "https://github.com/Ikram-nawaz-maniyar",
+          linkLabel: "GitHub Profile ↗",
+          etlKey: "jets",
+          tags: ["Python", "SQL", "Power BI", "Data Collection", "Data Reconciliation", "Data Pipelines"],
+          bullets: [
+            "Collected and consolidated fighter aircraft specifications from multiple sources into a structured dataset for downstream analysis.",
+            "Processed and cleaned raw data using Python and SQL, handling missing values, inconsistent formats, and duplicate or conflicting records.",
+            "Performed data validation and reconciliation checks to identify and resolve inconsistencies across source datasets.",
+            "Transformed validated data into analysis-ready datasets and developed a Power BI dashboard to analyze aircraft specifications, fleet size, generations, and country-level trends."
+          ]
+        },
+        {
+          name: "Multilingual Text-to-Speech Converter",
+          date: "June 2026",
+          link: "https://github.com/Ikram-nawaz-maniyar",
+          linkLabel: "GitHub Profile ↗",
+          etlKey: null,
+          tags: ["Python", "NLP Libraries", "Audio Processing", "Automation"],
+          bullets: [
+            "Developed a Python application to process user-provided text and generate natural-sounding speech across multiple Indian languages.",
+            "Implemented an automated text-to-audio processing workflow, reducing manual processing and improving consistency of output generation.",
+            "Designed the application workflow to handle text input, processing, language selection, and downloadable audio output end-to-end."
+          ]
+        }
+      ];
+
+      const filtered = activeSkillFilter
+        ? projects.filter(p => p.tags.some(t => t.toLowerCase().includes(activeSkillFilter.toLowerCase())))
+        : projects;
+
+      return `
+        ${activeSkillFilter ? `
+          <div class="p-2.5 rounded-xl bg-amber-500/15 border border-amber-500/30 text-xs flex items-center justify-between">
+            <span>Filtered by skill: <strong>${activeSkillFilter}</strong> (${filtered.length} matching)</span>
+            <button onclick="filterBySkill(null)" class="px-2 py-0.5 rounded bg-slate-800 text-white font-bold">Show All</button>
+          </div>
+        ` : ""}
+        ${(filtered.length ? filtered : projects).map(p => `
+          <div class="p-4 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200 dark:border-cyan-500/25 space-y-2.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[11px] font-mono font-bold text-teal-600 dark:text-cyan-400">${p.date}</span>
+                <h3 class="font-extrabold text-sm md:text-base">${p.name}</h3>
+              </div>
+              <a href="${p.link}" target="_blank" rel="noopener" class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">
+                ${p.linkLabel}
+              </a>
+            </div>
+            <div class="flex flex-wrap gap-1">
+              ${p.tags.map(t => `<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-cyan-500/15 text-teal-700 dark:text-cyan-300">${t}</span>`).join("")}
+            </div>
+            <ul class="space-y-1 text-xs text-slate-700 dark:text-slate-300 list-disc pl-4">
+              ${p.bullets.map(b => `<li>${b}</li>`).join("")}
+            </ul>
+            ${p.etlKey ? `
+              <button onclick="openEtlSimulation('${p.etlKey}')" class="w-full py-2 rounded-xl text-xs font-mono font-bold bg-slate-900 hover:bg-slate-800 text-cyan-300 border border-cyan-500/35 transition">
+                🧪 Simulate Data Cleaning &amp; SQL Pipeline →
+              </button>
+            ` : ""}
+          </div>
+        `).join("")}
+      `;
+    }
+
+    let currentEtlKey = "banking";
+    let isEtlCleaned = false;
+
+    function buildEtlLabHtml() {
+      const sim = ETL_SIMULATIONS[currentEtlKey];
+      const rows = isEtlCleaned ? sim.cleanRows : sim.rawRows;
+      const headers = Object.keys(rows[0]);
+
+      return `
+        <div class="flex flex-wrap gap-1.5">
+          <button onclick="selectEtlDataset('banking')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${currentEtlKey === 'banking' ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-800'}">Banking Tickets</button>
+          <button onclick="selectEtlDataset('amazon')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${currentEtlKey === 'amazon' ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-800'}">Amazon Sales</button>
+          <button onclick="selectEtlDataset('jets')" class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${currentEtlKey === 'jets' ? 'bg-indigo-600 text-white' : 'bg-slate-200 dark:bg-slate-800'}">Fighter Jets</button>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 border border-slate-200 dark:border-cyan-500/30 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="font-extrabold text-xs md:text-sm">${sim.title}</h3>
+            <a href="${sim.repo}" target="_blank" rel="noopener" class="text-[11px] font-bold text-indigo-600 dark:text-cyan-400 underline shrink-0">Repo ↗</a>
+          </div>
+
+          <div class="flex items-center justify-between bg-slate-950 text-slate-200 px-3 py-2 rounded-xl border border-slate-800">
+            <span class="text-xs font-mono">
+              Dataset State: <strong class="${isEtlCleaned ? 'text-emerald-400' : 'text-amber-400'}">${isEtlCleaned ? 'VALIDATED & BI-READY' : 'RAW / UNCLEANED'}</strong>
+            </span>
+            <button onclick="toggleEtlState()" class="px-3 py-1 rounded-lg text-xs font-bold ${isEtlCleaned ? 'bg-slate-700 text-white' : 'bg-emerald-500 text-slate-950'} transition">
+              ${isEtlCleaned ? '↺ Reset to Raw' : '▶ Run Python & SQL Cleaning'}
+            </button>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-300 dark:border-slate-700">
+            <table class="w-full text-left text-[11px] font-mono">
+              <thead class="bg-slate-200 dark:bg-slate-950 uppercase">
+                <tr>${headers.map(h => `<th class="px-2.5 py-1.5">${h}</th>`).join("")}</tr>
+              </thead>
+              <tbody class="divide-y divide-slate-200 dark:divide-slate-800">
+                ${rows.map(r => `
+                  <tr class="${isEtlCleaned ? 'bg-emerald-500/5' : 'bg-rose-500/5'}">
+                    ${headers.map(h => `<td class="px-2.5 py-1.5">${r[h]}</td>`).join("")}
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-teal-600 dark:text-cyan-400">Cleaning &amp; Validation Steps Applied:</span>
+            <ul class="list-disc pl-4 mt-1 space-y-1 text-xs text-slate-700 dark:text-slate-300">
+              ${sim.steps.map(s => `<li>${s}</li>`).join("")}
+            </ul>
+          </div>
+
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">SQL KPI Extraction Query:</span>
+            <pre class="mt-1 p-2.5 rounded-xl bg-slate-950 text-cyan-300 text-[11px] font-mono overflow-x-auto border border-slate-800">${sim.sql}</pre>
+          </div>
+        </div>
+      `;
+    }
+
+    function getStationPayload(key) {
+      if (key === "overview") {
+        return {
+          eyebrow: "STATION 01 • PROFILE & EDUCATION",
+          title: "Overview & Academic Foundation",
+          html: `
+            <div class="p-3.5 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-500/30">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-cyan-400 mb-1">Summary</h3>
+              <p class="text-xs md:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+                Computer Science graduate with hands-on experience in <strong>SQL, Python, data cleaning, transformation, validation, and automation</strong>. Skilled in working with structured datasets, developing data processing workflows, performing data quality checks, and using SQL and Python to prepare reliable datasets for analysis and reporting. Experienced in consolidating data from multiple sources, handling missing and inconsistent values, and building end-to-end data workflows. Strong foundation in databases, data analysis, and business intelligence with a focus on developing scalable and accurate data solutions.
+              </p>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-100/85 dark:bg-slate-800/75 border border-slate-200 dark:border-slate-700">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold uppercase text-teal-600 dark:text-cyan-400">Education</span>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-teal-500/15 text-teal-700 dark:text-cyan-300">Graduated 2025</span>
+              </div>
+              <h4 class="font-bold text-base mt-1">Bachelor of Technology – Computer Science and Engineering</h4>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-0.5">Jawaharlal Nehru Technological University Hyderabad (JNTUH), Hyderabad</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="navigateToStation('etl')" class="p-3 rounded-xl bg-gradient-to-r from-teal-500 to-indigo-600 text-white font-bold text-xs shadow">
+                🧪 Launch Live ETL Lab →
+              </button>
+              <button onclick="navigateToStation('certs')" class="p-3 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold text-xs">
+                🏅 View Certificates →
+              </button>
+            </div>
+          `
+        };
+      }
+      if (key === "skills") return { eyebrow: "STATION 02 • INTERACTIVE SKILL MATRIX", title: "Technical Skills & Release Stack", html: buildSkillsHtml() };
+      if (key === "projects") return { eyebrow: "STATION 03 • DASHBOARDS & PIPELINES", title: "Projects & GitHub Repositories", html: buildProjectsHtml() };
+      if (key === "etl") return { eyebrow: "STATION 04 • INTERACTIVE DATA SANDBOX", title: "Data Cleaning & SQL Simulator", html: buildEtlLabHtml() };
+      if (key === "certs") {
+        return {
+          eyebrow: "STATION 05 • VERIFIED CREDENTIALS",
+          title: "Training & Certifications",
+          html: `
+            <p class="text-xs text-slate-600 dark:text-slate-300">Click any credential below to open the verified certificate document:</p>
+            <a href="https://drive.google.com/file/d/1JJQPW2UgjcVoD5tfuDGFZTJC-U7r7IKt/view?usp=sharing" target="_blank" rel="noopener" class="block p-4 rounded-xl bg-slate-100/90 hover:bg-indigo-50 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-cyan-500/30 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-bold text-teal-600 dark:text-cyan-400">Cisco Networking Academy • Issued May 23, 2025</span>
+                  <h3 class="font-extrabold text-sm md:text-base">Data Analytics Essentials</h3>
+                </div>
+                <span class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-teal-600 text-white">Open ↗</span>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">SQL, Excel, Tableau, data acquisition, cleaning, transformation, and visualization.</p>
+            </a>
+            <a href="https://drive.google.com/file/d/1JRMgep7mcNXA0Ze0wNc7uDAJqBlRr65V/view?usp=sharing" target="_blank" rel="noopener" class="block p-4 rounded-xl bg-slate-100/90 hover:bg-indigo-50 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-cyan-500/30 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-bold text-teal-600 dark:text-cyan-400">Forage (Accenture) • Completed April 19, 2025</span>
+                  <h3 class="font-extrabold text-sm md:text-base">Data Analytics and Visualization Job Simulation</h3>
+                </div>
+                <span class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white">Open ↗</span>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">SQL, data cleaning, dashboard development, and stakeholder-ready presentations.</p>
+            </a>
+            <a href="https://drive.google.com/file/d/10qn0IeISkiV3SIsWsZCSYwmotBBOrwIS/view?usp=drive_link" target="_blank" rel="noopener" class="block p-4 rounded-xl bg-slate-100/90 hover:bg-indigo-50 dark:bg-slate-800/80 dark:hover:bg-slate-800 border border-slate-200 dark:border-cyan-500/30 transition">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[11px] font-bold text-teal-600 dark:text-cyan-400">Workshop Credential • 2025</span>
+                  <h3 class="font-extrabold text-sm md:text-base">Power BI Workshop Certificate</h3>
+                </div>
+                <span class="shrink-0 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-600 text-white">Open ↗</span>
+              </div>
+              <p class="text-xs text-slate-600 dark:text-slate-300 mt-1">DAX, KPI development, and dashboard design.</p>
+            </a>
+          `
+        };
+      }
+      return {
+        eyebrow: "STATION 06 • SUPABASE VISITOR UPLINK",
+        title: "Visitor Check-In & Direct Contact",
+        html: `
+          <div class="p-3 rounded-xl bg-teal-500/10 border border-teal-500/30 text-xs">
+            <strong>Recruiter or Visitor?</strong> Log your visit directly into my Supabase PostgreSQL database so I can follow up with you!
+          </div>
+          <form id="checkin-form" onsubmit="submitVisitorCheckin(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold mb-1">Your Name *</label>
+              <input type="text" id="visitor-name" required placeholder="e.g. Ananya Rao" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2">
+              <div>
+                <label class="block text-xs font-bold mb-1">Company / Organization</label>
+                <input type="text" id="visitor-company" placeholder="e.g. Tech Corp" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-cyan-400" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold mb-1">Purpose</label>
+                <select id="visitor-purpose" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-cyan-400">
+                  <option value="Hiring / Recruiter">Hiring / Recruiter</option>
+                  <option value="Project Feedback">Project Feedback</option>
+                  <option value="Networking">Networking</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Email or LinkedIn URL *</label>
+              <input type="text" id="visitor-contact" required placeholder="name@company.com or linkedin.com/in/..." class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-cyan-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold mb-1">Message</label>
+              <textarea id="visitor-message" rows="3" placeholder="Hi Ikram, we explored your 3D portfolio and would love to discuss an opportunity..." class="w-full px-3 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-cyan-400"></textarea>
+            </div>
+            <button type="submit" id="checkin-submit-btn" class="w-full py-2.5 rounded-xl text-xs font-extrabold bg-gradient-to-r from-teal-500 to-indigo-600 text-white shadow-lg transition">
+              Transmit Check-In to Database 🚀
+            </button>
+            <p id="checkin-status" class="text-xs font-semibold text-center hidden"></p>
+          </form>
+        `
+      };
+    }
+
+    // =========================================================================
+    // 4. SUPABASE ANALYTICS & CHECK-IN LOGIC
+    // =========================================================================
+    let supabaseClient = null;
+    if (CONFIG.SUPABASE_URL && !CONFIG.SUPABASE_URL.includes("YOUR_SUPABASE") && window.supabase) {
+      try {
+        supabaseClient = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+      } catch (_) {}
+    }
+
+    const SESSION_ID = sessionStorage.getItem("portfolio_session_id") || (() => {
+      const id = "sess_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8);
+      sessionStorage.setItem("portfolio_session_id", id);
+      return id;
+    })();
+    const exploredStations = new Set(["overview"]);
+
+    async function logInitialVisit() {
+      if (!supabaseClient || sessionStorage.getItem("visit_logged")) return;
+      try {
+        const { error } = await supabaseClient.from("page_visits").insert([{
+          session_id: SESSION_ID,
+          referrer: document.referrer || "Direct",
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Unknown",
+          language: navigator.language || "Unknown",
+          device_type: window.innerWidth < 768 ? "Mobile" : "Desktop",
+          screen_resolution: `${window.innerWidth}x${window.innerHeight}`,
+          beacons_clicked: Array.from(exploredStations)
+        }]);
+        if (!error) sessionStorage.setItem("visit_logged", "true");
+      } catch (_) {}
+    }
+
+    async function trackStationVisit(key) {
+      exploredStations.add(key);
+      if (!supabaseClient) return;
+      try {
+        await supabaseClient
+          .from("page_visits")
+          .update({ beacons_clicked: Array.from(exploredStations) })
+          .eq("session_id", SESSION_ID);
+      } catch (_) {}
+    }
+
+    async function submitVisitorCheckin(e) {
+      e.preventDefault();
+      const btn = document.getElementById("checkin-submit-btn");
+      const statusEl = document.getElementById("checkin-status");
+      btn.disabled = true;
+      btn.textContent = "Transmitting...";
+
+      if (!supabaseClient) {
+        statusEl.textContent = "⚠️ Add your SUPABASE_URL and SUPABASE_ANON_KEY in index.html to save live records!";
+        statusEl.className = "text-xs font-semibold text-center text-amber-400 block";
+        btn.disabled = false;
+        btn.textContent = "Transmit Check-In to Database 🚀";
+        return;
+      }
+
+      try {
+        const { error } = await supabaseClient.from("visitor_checkins").insert([{
+          session_id: SESSION_ID,
+          visitor_name: document.getElementById("visitor-name").value.trim(),
+          company: document.getElementById("visitor-company").value.trim() || "Not specified",
+          purpose: document.getElementById("visitor-purpose").value,
+          contact_info: document.getElementById("visitor-contact").value.trim(),
+          message: document.getElementById("visitor-message").value.trim()
+        }]);
+        if (error) throw error;
+        statusEl.textContent = "✅ Check-in logged! Thank you for visiting.";
+        statusEl.className = "text-xs font-semibold text-center text-emerald-400 block";
+        document.getElementById("checkin-form").reset();
+        showToast("Visitor check-in saved!");
+      } catch (err) {
+        statusEl.textContent = "Error: " + err.message;
+        statusEl.className = "text-xs font-semibold text-center text-rose-400 block";
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "Transmit Check-In to Database 🚀";
+      }
+    }
+
+    // =========================================================================
+    // 5. UI ACTIONS, ETL SIMULATOR & CLI SHELL
+    // =========================================================================
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(window._t);
+      window._t = setTimeout(() => t.classList.add("hidden"), 2200);
+    }
+    function copyText(txt, label) { navigator.clipboard.writeText(txt).then(() => showToast(label)); }
+    function openResumeDrawer() { document.getElementById("resume-drawer").classList.remove("hidden"); }
+    function closeResumeDrawer() { document.getElementById("resume-drawer").classList.add("hidden"); }
+    function closeStationPanel() { document.getElementById("station-panel").classList.add("hidden"); }
+
+    function renderStation(key) {
+      const payload = getStationPayload(key);
+      document.getElementById("panel-eyebrow").textContent = payload.eyebrow;
+      document.getElementById("panel-title").textContent = payload.title;
+      document.getElementById("panel-body").innerHTML = payload.html;
+      document.getElementById("station-panel").classList.remove("hidden");
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const active = btn.dataset.nav === key;
+        btn.className = active
+          ? "nav-btn py-2 px-1 rounded-xl text-[11px] md:text-xs font-bold transition flex flex-col md:flex-row items-center justify-center gap-1 bg-indigo-600 text-white shadow"
+          : "nav-btn py-2 px-1 rounded-xl text-[11px] md:text-xs font-bold transition flex flex-col md:flex-row items-center justify-center gap-1 text-slate-700 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800";
+      });
+    }
+
+    function filterBySkill(skill) {
+      activeSkillFilter = skill;
+      triggerPulseWave();
+      if (skill) {
+        showToast(`Filtered projects by: ${skill}`);
+        navigateToStation("projects");
+      } else {
+        renderStation("skills");
+      }
+    }
+
+    function openEtlSimulation(datasetKey) {
+      currentEtlKey = datasetKey;
+      isEtlCleaned = false;
+      navigateToStation("etl");
+    }
+    function selectEtlDataset(datasetKey) {
+      currentEtlKey = datasetKey;
+      isEtlCleaned = false;
+      renderStation("etl");
+    }
+    function toggleEtlState() {
+      isEtlCleaned = !isEtlCleaned;
+      triggerPulseWave();
+      renderStation("etl");
+    }
+
+    // CLI Terminal
+    function toggleTerminal() {
+      const modal = document.getElementById("cli-modal");
+      modal.classList.toggle("hidden");
+      if (!modal.classList.contains("hidden")) {
+        setTimeout(() => document.getElementById("cli-input").focus(), 50);
+      }
+    }
+    window.addEventListener("keydown", e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        toggleTerminal();
+      } else if (e.key === "Escape") {
+        document.getElementById("cli-modal").classList.add("hidden");
+      }
+    });
+
+    function handleCliCommand(e) {
+      e.preventDefault();
+      const input = document.getElementById("cli-input");
+      const out = document.getElementById("cli-output");
+      const raw = input.value.trim();
+      if (!raw) return;
+      const cmd = raw.toLowerCase();
+      out.innerHTML += `<div class="text-emerald-400">&gt; ${raw}</div>`;
+
+      if (cmd === "help") {
+        out.innerHTML += `<div>Commands: <span class="text-cyan-300">overview</span>, <span class="text-cyan-300">skills</span>, <span class="text-cyan-300">projects</span>, <span class="text-cyan-300">etl</span>, <span class="text-cyan-300">certs</span>, <span class="text-cyan-300">checkin</span>, <span class="text-cyan-300">resume</span>, <span class="text-cyan-300">pulse</span>, <span class="text-cyan-300">clear</span></div>`;
+      } else if (cmd === "clear") {
+        out.innerHTML = "";
+      } else if (["overview", "skills", "projects", "etl", "certs", "checkin"].includes(cmd)) {
+        navigateToStation(cmd);
+        toggleTerminal();
+      } else if (cmd === "resume") {
+        toggleTerminal();
+        openResumeDrawer();
+      } else if (cmd === "pulse") {
+        triggerPulseWave();
+        out.innerHTML += `<div class="text-cyan-300">⚡ Energy pulse dispatched across 3D terrain mesh!</div>`;
+      } else {
+        out.innerHTML += `<div class="text-rose-400">Unknown command: "${raw}". Type "help" for valid commands.</div>`;
+      }
+      input.value = "";
+      out.scrollTop = out.scrollHeight;
+    }
+
+    // =========================================================================
+    // 6. THREE.JS PILOTABLE ROVER + 3D DATA TERRAIN + RADAR MINI-MAP
+    // =========================================================================
+    let isDark = true;
+    let cameraMode = "chase"; // "chase" or "orbit"
+    let scene, camera, renderer, controls, terrainMesh, pointsMesh, roverGroup, raycaster, mouse;
+    const beaconMeshes = [];
+    const keys = { w: false, a: false, s: false, d: false };
+    let roverPos = new THREE.Vector3(-8, 1.2, 8);
+    let roverHeading = Math.PI * 0.75;
+    let autopilotTarget = null;
+    let activeStationKey = "overview";
+    let pulseTime = -10;
+    let pulseOrigin = new THREE.Vector2(0, 0);
+
+    const STATIONS = [
+      { key: "overview", label: "01. Overview & JNTUH", pos: new THREE.Vector3(-10, 1.5, 7),  color: "#00f5d4", hex: 0x00f5d4 },
+      { key: "skills",   label: "02. Skills Matrix",    pos: new THREE.Vector3(-6, 1.5, -7),  color: "#6366f1", hex: 0x6366f1 },
+      { key: "projects", label: "03. BI Dashboards",    pos: new THREE.Vector3(3, 1.5, -3),   color: "#f59e0b", hex: 0xf59e0b },
+      { key: "etl",      label: "04. ETL & SQL Lab",    pos: new THREE.Vector3(4, 1.5, 8),    color: "#38bdf8", hex: 0x38bdf8 },
+      { key: "certs",    label: "05. Certificates",     pos: new THREE.Vector3(12, 1.5, -6),  color: "#10b981", hex: 0x10b981 },
+      { key: "checkin",  label: "06. Visitor Check-In", pos: new THREE.Vector3(13, 1.5, 6),   color: "#ec4899", hex: 0xec4899 }
+    ];
+
+    function getTerrainHeight(x, z, t) {
+      let y = Math.sin(x * 0.2 + t * 1.1) * 0.75 + Math.cos(z * 0.2 + t * 0.9) * 0.75;
+      const dt = t - pulseTime;
+      if (dt > 0 && dt < 2.5) {
+        const dist = Math.hypot(x - pulseOrigin.x, z - pulseOrigin.y);
+        const wave = Math.exp(-Math.pow(dist - dt * 14, 2) * 0.18) * Math.sin((dist - dt * 14) * 2) * 1.8;
+        y += wave;
+      }
+      return y;
+    }
+
+    function triggerPulseWave() {
+      pulseTime = performance.now() * 0.001;
+      pulseOrigin.set(roverPos.x, roverPos.z);
+    }
+
+    function navigateToStation(key) {
+      activeStationKey = key;
+      renderStation(key);
+      trackStationVisit(key);
+      const st = STATIONS.find(s => s.key === key);
+      if (st) {
+        autopilotTarget = st.pos.clone();
+        pulseTime = performance.now() * 0.001;
+        pulseOrigin.set(st.pos.x, st.pos.z);
+      }
+    }
+
+    function toggleCameraMode() {
+      cameraMode = cameraMode === "chase" ? "orbit" : "chase";
+      document.getElementById("cam-mode-btn").textContent =
+        cameraMode === "chase" ? "🎥 Cam: Rover Chase" : "🎥 Cam: Free Orbit";
+    }
+
+    function toggleTheme() {
+      isDark = !isDark;
+      document.documentElement.classList.toggle("dark", isDark);
+      document.getElementById("theme-btn").textContent = isDark ? "☀️" : "🌙";
+      if (scene && terrainMesh) {
+        const bg = isDark ? 0x040711 : 0xf1f5f9;
+        scene.background = new THREE.Color(bg);
+        scene.fog = new THREE.FogExp2(bg, 0.02);
+        terrainMesh.material.color.setHex(isDark ? 0x1e293b : 0xcbd5e1);
+        pointsMesh.material.color.setHex(isDark ? 0x00f5d4 : 0x4f46e5);
+      }
+    }
+
+    window.addEventListener("keydown", e => {
+      if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
+      const k = e.key.toLowerCase();
+      if (k === "w" || e.key === "ArrowUp") { keys.w = true; autopilotTarget = null; }
+      if (k === "s" || e.key === "ArrowDown") { keys.s = true; autopilotTarget = null; }
+      if (k === "a" || e.key === "ArrowLeft") { keys.a = true; autopilotTarget = null; }
+      if (k === "d" || e.key === "ArrowRight") { keys.d = true; autopilotTarget = null; }
+    });
+    window.addEventListener("keyup", e => {
+      const k = e.key.toLowerCase();
+      if (k === "w" || e.key === "ArrowUp") keys.w = false;
+      if (k === "s" || e.key === "ArrowDown") keys.s = false;
+      if (k === "a" || e.key === "ArrowLeft") keys.a = false;
+      if (k === "d" || e.key === "ArrowRight") keys.d = false;
+    });
+
+    function init3DWorld() {
+      const container = document.getElementById("canvas-container");
+      scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x040711);
+      scene.fog = new THREE.FogExp2(0x040711, 0.02);
+
+      camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.1, 200);
+      camera.position.set(-14, 9, 16);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.maxPolarAngle = Math.PI / 2.1;
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.85));
+      const dirLight = new THREE.DirectionalLight(0x00f5d4, 1.2);
+      dirLight.position.set(14, 24, 12);
+      scene.add(dirLight);
+
+      // Terrain Grid
+      const geo = new THREE.PlaneGeometry(60, 60, 72, 72);
+      geo.rotateX(-Math.PI / 2);
+      terrainMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0x1e293b, wireframe: true, transparent: true, opacity: 0.65 }));
+      scene.add(terrainMesh);
+
+      pointsMesh = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0x00f5d4, size: 0.13, transparent: true, opacity: 0.85 }));
+      scene.add(pointsMesh);
+
+      // Pilotable 3D Data Rover
+      roverGroup = new THREE.Group();
+      const bodyMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.45, 1.6),
+        new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.5, metalness: 0.7, roughness: 0.2 })
+      );
+      roverGroup.add(bodyMesh);
+      const visorMesh = new THREE.Mesh(
+        new THREE.BoxGeometry(0.85, 0.28, 0.75),
+        new THREE.MeshStandardMaterial({ color: 0x00f5d4, emissive: 0x00f5d4, emissiveIntensity: 0.8 })
+      );
+      visorMesh.position.set(0, 0.32, 0.15);
+      roverGroup.add(visorMesh);
+      scene.add(roverGroup);
+
+      // 6 Interactive Station Beacons
+      STATIONS.forEach(st => {
+        const grp = new THREE.Group();
+        grp.position.copy(st.pos);
+
+        const beam = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.3, 5, 16),
+          new THREE.MeshBasicMaterial({ color: st.hex, transparent: true, opacity: 0.3 })
+        );
+        beam.position.y = -1.2;
+        grp.add(beam);
+
+        const core = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.85, 0),
+          new THREE.MeshStandardMaterial({ color: st.hex, emissive: st.hex, emissiveIntensity: 0.7, roughness: 0.2 })
+        );
+        core.userData = { key: st.key, label: st.label };
+        grp.add(core);
+        beaconMeshes.push(core);
+
+        const ring = new THREE.Mesh(
+          new THREE.TorusGeometry(1.4, 0.04, 12, 48),
+          new THREE.MeshBasicMaterial({ color: st.hex, transparent: true, opacity: 0.75 })
+        );
+        ring.rotation.x = Math.PI / 2;
+        grp.add(ring);
+
+        grp.userData = { core, ring };
+        scene.add(grp);
+      });
+
+      // Radar click autopilot
+      const radarCanvas = document.getElementById("radar-canvas");
+      radarCanvas.addEventListener("click", e => {
+        const rect = radarCanvas.getBoundingClientRect();
+        const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+        const nz = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+        autopilotTarget = new THREE.Vector3(nx * 24, 1.2, nz * 24);
+      });
+
+      raycaster = new THREE.Raycaster();
+      mouse = new THREE.Vector2();
+
+      window.addEventListener("pointermove", e => {
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(beaconMeshes);
+        const tip = document.getElementById("hover-tooltip");
+        if (hits.length) {
+          document.body.style.cursor = "pointer";
+          tip.textContent = hits[0].object.userData.label;
+          tip.style.left = e.clientX + 12 + "px";
+          tip.style.top = e.clientY + 12 + "px";
+          tip.classList.remove("hidden");
+        } else {
+          document.body.style.cursor = "default";
+          tip.classList.add("hidden");
+        }
+      });
+
+      window.addEventListener("click", e => {
+        if (e.target.tagName !== "CANVAS") return;
+        mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+        mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+        raycaster.setFromCamera(mouse, camera);
+        const hits = raycaster.intersectObjects(beaconMeshes);
+        if (hits.length) navigateToStation(hits[0].object.userData.key);
+      });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const posAttr = geo.attributes.position;
+      const radarCtx = radarCanvas.getContext("2d");
+
+      function drawRadar() {
+        radarCtx.fillStyle = "#020617";
+        radarCtx.fillRect(0, 0, 156, 110);
+        radarCtx.strokeStyle = "rgba(34,211,238,0.15)";
+        radarCtx.strokeRect(4, 4, 148, 102);
+
+        STATIONS.forEach(st => {
+          const rx = ((st.pos.x / 24) * 0.5 + 0.5) * 156;
+          const rz = ((st.pos.z / 24) * 0.5 + 0.5) * 110;
+          radarCtx.fillStyle = st.color;
+          radarCtx.beginPath();
+          radarCtx.arc(rx, rz, st.key === activeStationKey ? 5 : 3.5, 0, Math.PI * 2);
+          radarCtx.fill();
+        });
+
+        const px = ((roverPos.x / 24) * 0.5 + 0.5) * 156;
+        const pz = ((roverPos.z / 24) * 0.5 + 0.5) * 110;
+        radarCtx.fillStyle = "#ffffff";
+        radarCtx.beginPath();
+        radarCtx.arc(px, pz, 4, 0, Math.PI * 2);
+        radarCtx.fill();
+      }
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = performance.now() * 0.001;
+
+        for (let i = 0; i < posAttr.count; i++) {
+          const x = posAttr.getX(i);
+          const z = posAttr.getZ(i);
+          posAttr.setY(i, getTerrainHeight(x, z, t));
+        }
+        posAttr.needsUpdate = true;
+
+        // Manual Rover Driving
+        const speed = 0.22;
+        if (keys.a) roverHeading += 0.05;
+        if (keys.d) roverHeading -= 0.05;
+        if (keys.w) {
+          roverPos.x += Math.sin(roverHeading) * speed;
+          roverPos.z += Math.cos(roverHeading) * speed;
+        }
+        if (keys.s) {
+          roverPos.x -= Math.sin(roverHeading) * speed * 0.7;
+          roverPos.z -= Math.cos(roverHeading) * speed * 0.7;
+        }
+
+        // Autopilot toward selected station
+        if (autopilotTarget) {
+          const dx = autopilotTarget.x - roverPos.x;
+          const dz = autopilotTarget.z - roverPos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 1.8) {
+            roverHeading = Math.atan2(dx, dz);
+            roverPos.x += Math.sin(roverHeading) * 0.24;
+            roverPos.z += Math.cos(roverHeading) * 0.24;
+          } else {
+            autopilotTarget = null;
+          }
+        }
+
+        roverPos.x = THREE.MathUtils.clamp(roverPos.x, -23, 23);
+        roverPos.z = THREE.MathUtils.clamp(roverPos.z, -23, 23);
+        const groundY = getTerrainHeight(roverPos.x, roverPos.z, t);
+        roverGroup.position.set(roverPos.x, groundY + 0.45, roverPos.z);
+        roverGroup.rotation.y = roverHeading;
+
+        document.getElementById("rover-coords").textContent = `X:${Math.round(roverPos.x)} Z:${Math.round(roverPos.z)}`;
+
+        // Proximity trigger when driving near a station
+        STATIONS.forEach((st, i) => {
+          const core = beaconMeshes[i];
+          core.rotation.y = t * 1.4 + i;
+          core.parent.userData.ring.rotation.z = t * 0.9;
+          const d = Math.hypot(roverPos.x - st.pos.x, roverPos.z - st.pos.z);
+          if (d < 2.1 && activeStationKey !== st.key) {
+            activeStationKey = st.key;
+            renderStation(st.key);
+            trackStationVisit(st.key);
+          }
+        });
+
+        if (cameraMode === "chase") {
+          const desiredCam = new THREE.Vector3(
+            roverPos.x - Math.sin(roverHeading) * 9 + 2.5,
+            groundY + 6.5,
+            roverPos.z - Math.cos(roverHeading) * 9 + 2.5
+          );
+          camera.position.lerp(desiredCam, 0.05);
+          controls.target.lerp(new THREE.Vector3(roverPos.x + 2.5, groundY + 1.2, roverPos.z), 0.08);
+        }
+
+        controls.update();
+        renderer.render(scene, camera);
+        drawRadar();
+      }
+      animate();
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      init3DWorld();
+      renderStation("overview");
+      logInitialVisit();
+    });
+  </script>
+</body>
+</html>
